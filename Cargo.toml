@@ -1,0 +1,31 @@
+[package]
+name = "ccrlnc"
+description = "Cauchy-Caterpillar random linear network coding"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["network-coding", "erasure-coding", "gf256", "fec"]
+categories = ["algorithms", "encoding", "network-programming"]
+include = [
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-APACHE",
+    "/LICENSE-MIT",
+    "/src/**",
+    "/tests/**",
+    "/benches/**",
+]
+
+[dependencies]
+
+[dev-dependencies]
+proptest = "1"
+
+[[bench]]
+name = "performance"
+harness = false
+
+[lints.rust]
+unsafe_code = "warn"
