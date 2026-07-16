@@ -469,38 +469,47 @@ unsafe fn scale_ssse3(values: &mut [u8], table: &ScaleTable) {
 }
 
 // Safe boundaries used only after generic runtime dispatch selects the matching plan.
-pub(super) fn dispatch_xor_avx2(destination: &mut [u8], source: &[u8]) {
+pub(super) unsafe fn dispatch_xor_avx2(destination: &mut [u8], source: &[u8]) {
     // SAFETY: Runtime dispatch selected AVX2 and validated equal-length slices.
     unsafe { xor_avx2(destination, source) }
 }
 
-pub(super) fn dispatch_xor_sse2(destination: &mut [u8], source: &[u8]) {
+pub(super) unsafe fn dispatch_xor_sse2(destination: &mut [u8], source: &[u8]) {
     // SAFETY: Runtime dispatch selected SSSE3, which implies SSE2.
     unsafe { xor_sse2(destination, source) }
 }
 
-pub(super) fn dispatch_xor_scaled_gfni(destination: &mut [u8], factor: u8, source: &[u8]) {
+pub(super) unsafe fn dispatch_xor_scaled_gfni(destination: &mut [u8], factor: u8, source: &[u8]) {
     // SAFETY: Runtime dispatch selected AVX2+GFNI and validated equal-length slices.
     unsafe { xor_scaled_gfni(destination, factor, source) }
 }
 
-pub(super) fn dispatch_xor_scaled_many_gfni(destination: &mut [u8], sources: &[(Gf256, &[u8])]) {
+pub(super) unsafe fn dispatch_xor_scaled_many_gfni(
+    destination: &mut [u8],
+    sources: &[(Gf256, &[u8])],
+) {
     // SAFETY: Runtime dispatch selected AVX2+GFNI and validated all slice lengths.
     unsafe { xor_scaled_many_gfni(destination, sources) }
 }
 
-pub(super) fn dispatch_xor_scaled_many_avx2(destination: &mut [u8], sources: &[(Gf256, &[u8])]) {
+pub(super) unsafe fn dispatch_xor_scaled_many_avx2(
+    destination: &mut [u8],
+    sources: &[(Gf256, &[u8])],
+) {
     // SAFETY: Runtime dispatch selected AVX2 and validated all slice lengths.
     unsafe { xor_scaled_many_avx2(destination, sources) }
 }
 
-pub(super) fn dispatch_xor_scaled_many_ssse3(destination: &mut [u8], sources: &[(Gf256, &[u8])]) {
+pub(super) unsafe fn dispatch_xor_scaled_many_ssse3(
+    destination: &mut [u8],
+    sources: &[(Gf256, &[u8])],
+) {
     // SAFETY: Runtime dispatch selected SSSE3 and validated all slice lengths.
     unsafe { xor_scaled_many_ssse3(destination, sources) }
 }
 
 #[cfg(test)]
-pub(super) fn dispatch_xor_scaled_many_destinations_gfni(
+pub(super) unsafe fn dispatch_xor_scaled_many_destinations_gfni(
     storage: &mut [u8],
     stride: usize,
     row_len: usize,
@@ -519,7 +528,7 @@ pub(super) fn dispatch_xor_scaled_many_destinations_gfni(
     }
 }
 
-pub(super) fn dispatch_xor_scaled_many_destinations_gfni_in_place(
+pub(super) unsafe fn dispatch_xor_scaled_many_destinations_gfni_in_place(
     storage: &mut [u8],
     stride: usize,
     row_len: usize,
@@ -532,27 +541,35 @@ pub(super) fn dispatch_xor_scaled_many_destinations_gfni_in_place(
     unsafe { xor_scaled_many_destinations_gfni_raw(storage, stride, row_len, destinations, source) }
 }
 
-pub(super) fn dispatch_xor_scaled_avx2(destination: &mut [u8], table: &ScaleTable, source: &[u8]) {
+pub(super) unsafe fn dispatch_xor_scaled_avx2(
+    destination: &mut [u8],
+    table: &ScaleTable,
+    source: &[u8],
+) {
     // SAFETY: Runtime dispatch selected AVX2 and validated equal-length slices.
     unsafe { xor_scaled_avx2(destination, table, source) }
 }
 
-pub(super) fn dispatch_xor_scaled_ssse3(destination: &mut [u8], table: &ScaleTable, source: &[u8]) {
+pub(super) unsafe fn dispatch_xor_scaled_ssse3(
+    destination: &mut [u8],
+    table: &ScaleTable,
+    source: &[u8],
+) {
     // SAFETY: Runtime dispatch selected SSSE3 and validated equal-length slices.
     unsafe { xor_scaled_ssse3(destination, table, source) }
 }
 
-pub(super) fn dispatch_scale_gfni(values: &mut [u8], factor: u8) {
+pub(super) unsafe fn dispatch_scale_gfni(values: &mut [u8], factor: u8) {
     // SAFETY: Runtime dispatch selected AVX2+GFNI.
     unsafe { scale_gfni(values, factor) }
 }
 
-pub(super) fn dispatch_scale_avx2(values: &mut [u8], table: &ScaleTable) {
+pub(super) unsafe fn dispatch_scale_avx2(values: &mut [u8], table: &ScaleTable) {
     // SAFETY: Runtime dispatch selected AVX2.
     unsafe { scale_avx2(values, table) }
 }
 
-pub(super) fn dispatch_scale_ssse3(values: &mut [u8], table: &ScaleTable) {
+pub(super) unsafe fn dispatch_scale_ssse3(values: &mut [u8], table: &ScaleTable) {
     // SAFETY: Runtime dispatch selected SSSE3.
     unsafe { scale_ssse3(values, table) }
 }

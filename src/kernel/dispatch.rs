@@ -109,13 +109,17 @@ pub(crate) fn xor_scaled_many_destinations_in_place(
     if *BACKEND == Backend::Gfni {
         #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
         {
-            x86::dispatch_xor_scaled_many_destinations_gfni_in_place(
-                storage,
-                stride,
-                row_len,
-                destinations,
-                source_start,
-            );
+            // SAFETY: runtime detection selected AVX2+GFNI; row bounds and
+            // source/destination disjointness were validated above.
+            unsafe {
+                x86::dispatch_xor_scaled_many_destinations_gfni_in_place(
+                    storage,
+                    stride,
+                    row_len,
+                    destinations,
+                    source_start,
+                );
+            }
             return;
         }
     }
@@ -145,19 +149,28 @@ fn xor_with_backend(destination: &mut [u8], source: &[u8], backend: Backend) {
     match backend {
         Backend::Gfni | Backend::Avx2 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_avx2(destination, source);
+            // SAFETY: runtime detection selected AVX2; lengths were checked above.
+            unsafe {
+                x86::dispatch_xor_avx2(destination, source)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::xor_bytes(destination, source);
         }
         Backend::Ssse3 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_sse2(destination, source);
+            // SAFETY: runtime detection selected SSSE3, which includes SSE2.
+            unsafe {
+                x86::dispatch_xor_sse2(destination, source)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::xor_bytes(destination, source);
         }
         Backend::Neon => {
             #[cfg(target_arch = "aarch64")]
-            aarch64::dispatch_xor(destination, source);
+            // SAFETY: NEON is part of the AArch64 baseline; lengths were checked above.
+            unsafe {
+                aarch64::dispatch_xor(destination, source)
+            };
             #[cfg(not(target_arch = "aarch64"))]
             scalar::xor_bytes(destination, source);
         }
@@ -178,25 +191,37 @@ fn xor_scaled_with_backend(destination: &mut [u8], factor: Gf256, source: &[u8],
     match backend {
         Backend::Gfni => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_scaled_gfni(destination, factor.to_byte(), source);
+            // SAFETY: runtime detection selected AVX2+GFNI; lengths were checked above.
+            unsafe {
+                x86::dispatch_xor_scaled_gfni(destination, factor.to_byte(), source)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::xor_scaled(destination, table, source);
         }
         Backend::Avx2 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_scaled_avx2(destination, table, source);
+            // SAFETY: runtime detection selected AVX2; lengths were checked above.
+            unsafe {
+                x86::dispatch_xor_scaled_avx2(destination, table, source)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::xor_scaled(destination, table, source);
         }
         Backend::Ssse3 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_scaled_ssse3(destination, table, source);
+            // SAFETY: runtime detection selected SSSE3; lengths were checked above.
+            unsafe {
+                x86::dispatch_xor_scaled_ssse3(destination, table, source)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::xor_scaled(destination, table, source);
         }
         Backend::Neon => {
             #[cfg(target_arch = "aarch64")]
-            aarch64::dispatch_xor_scaled(destination, table, source);
+            // SAFETY: NEON is part of the AArch64 baseline; lengths were checked above.
+            unsafe {
+                aarch64::dispatch_xor_scaled(destination, table, source)
+            };
             #[cfg(not(target_arch = "aarch64"))]
             scalar::xor_scaled(destination, table, source);
         }
@@ -236,25 +261,37 @@ fn xor_scaled_many_with_backend(
     match backend {
         Backend::Gfni => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_scaled_many_gfni(destination, sources);
+            // SAFETY: runtime detection selected AVX2+GFNI; all lengths were checked above.
+            unsafe {
+                x86::dispatch_xor_scaled_many_gfni(destination, sources)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             xor_scaled_many_individually(destination, sources, backend);
         }
         Backend::Avx2 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_scaled_many_avx2(destination, sources);
+            // SAFETY: runtime detection selected AVX2; all lengths were checked above.
+            unsafe {
+                x86::dispatch_xor_scaled_many_avx2(destination, sources)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             xor_scaled_many_individually(destination, sources, backend);
         }
         Backend::Ssse3 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_xor_scaled_many_ssse3(destination, sources);
+            // SAFETY: runtime detection selected SSSE3; all lengths were checked above.
+            unsafe {
+                x86::dispatch_xor_scaled_many_ssse3(destination, sources)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             xor_scaled_many_individually(destination, sources, backend);
         }
         Backend::Neon => {
             #[cfg(target_arch = "aarch64")]
-            aarch64::dispatch_xor_scaled_many(destination, sources);
+            // SAFETY: NEON is part of the AArch64 baseline; all lengths were checked above.
+            unsafe {
+                aarch64::dispatch_xor_scaled_many(destination, sources)
+            };
             #[cfg(not(target_arch = "aarch64"))]
             xor_scaled_many_individually(destination, sources, backend);
         }
@@ -286,13 +323,17 @@ fn xor_scaled_many_destinations_with_backend(
     if backend == Backend::Gfni {
         #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
         {
-            x86::dispatch_xor_scaled_many_destinations_gfni(
-                storage,
-                stride,
-                row_len,
-                destinations,
-                source,
-            );
+            // SAFETY: test input validation established in-bounds destination rows,
+            // and this backend is selected only when AVX2+GFNI are available.
+            unsafe {
+                x86::dispatch_xor_scaled_many_destinations_gfni(
+                    storage,
+                    stride,
+                    row_len,
+                    destinations,
+                    source,
+                );
+            }
             return;
         }
     }
@@ -336,25 +377,37 @@ fn scale_with_backend(values: &mut [u8], factor: Gf256, backend: Backend) {
     match backend {
         Backend::Gfni => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_scale_gfni(values, factor.to_byte());
+            // SAFETY: runtime detection selected AVX2+GFNI.
+            unsafe {
+                x86::dispatch_scale_gfni(values, factor.to_byte())
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::scale(values, table);
         }
         Backend::Avx2 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_scale_avx2(values, table);
+            // SAFETY: runtime detection selected AVX2.
+            unsafe {
+                x86::dispatch_scale_avx2(values, table)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::scale(values, table);
         }
         Backend::Ssse3 => {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            x86::dispatch_scale_ssse3(values, table);
+            // SAFETY: runtime detection selected SSSE3.
+            unsafe {
+                x86::dispatch_scale_ssse3(values, table)
+            };
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             scalar::scale(values, table);
         }
         Backend::Neon => {
             #[cfg(target_arch = "aarch64")]
-            aarch64::dispatch_scale(values, table);
+            // SAFETY: NEON is part of the AArch64 baseline.
+            unsafe {
+                aarch64::dispatch_scale(values, table)
+            };
             #[cfg(not(target_arch = "aarch64"))]
             scalar::scale(values, table);
         }

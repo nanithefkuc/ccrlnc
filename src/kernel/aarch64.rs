@@ -117,22 +117,26 @@ unsafe fn scale(values: &mut [u8], table: &ScaleTable) {
 }
 
 // Safe boundaries used only after generic dispatch selects the NEON plan.
-pub(super) fn dispatch_xor(destination: &mut [u8], source: &[u8]) {
+pub(super) unsafe fn dispatch_xor(destination: &mut [u8], source: &[u8]) {
     // SAFETY: NEON is part of the AArch64 baseline; slices have equal lengths.
     unsafe { xor(destination, source) }
 }
 
-pub(super) fn dispatch_xor_scaled(destination: &mut [u8], table: &ScaleTable, source: &[u8]) {
+pub(super) unsafe fn dispatch_xor_scaled(
+    destination: &mut [u8],
+    table: &ScaleTable,
+    source: &[u8],
+) {
     // SAFETY: NEON is part of the AArch64 baseline; slices have equal lengths.
     unsafe { xor_scaled(destination, table, source) }
 }
 
-pub(super) fn dispatch_xor_scaled_many(destination: &mut [u8], sources: &[(Gf256, &[u8])]) {
+pub(super) unsafe fn dispatch_xor_scaled_many(destination: &mut [u8], sources: &[(Gf256, &[u8])]) {
     // SAFETY: NEON is part of the AArch64 baseline; all slices have equal lengths.
     unsafe { xor_scaled_many(destination, sources) }
 }
 
-pub(super) fn dispatch_scale(values: &mut [u8], table: &ScaleTable) {
+pub(super) unsafe fn dispatch_scale(values: &mut [u8], table: &ScaleTable) {
     // SAFETY: NEON is part of the AArch64 baseline.
     unsafe { scale(values, table) }
 }
