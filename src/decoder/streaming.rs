@@ -3,14 +3,14 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    BasisError, BasisInsert, CauchyAllocator, CodingContext, DecoderError, Gf256, PacketEquation,
-    RecodedPacket, SourcePacket, SourceRepairPacket, SystematicPacket, ValidatedConfig,
+    BasisError, CauchyAllocator, CodingContext, DecoderError, Gf256, PacketEquation, RecodedPacket,
+    SourcePacket, SourceRepairPacket, SystematicPacket, ValidatedConfig,
 };
 
 use super::basis::DecoderBasis;
-use super::{DecoderEvent, DecoderInnovation, DecoderStatus, DecoderUpdate};
+use super::{DecoderEvent, DecoderStatus, DecoderUpdate};
 
-/// Streaming decoder backed by an aligned incremental RREF basis.
+/// Streaming decoder backed by an aligned incremental forward-echelon basis.
 pub struct IncrementalDecoder {
     config: ValidatedConfig,
     cauchy: CauchyAllocator,
@@ -254,14 +254,9 @@ impl IncrementalDecoder {
             self.latest_endpoint = Some(endpoint);
         }
 
-        let innovation = match self.basis.insert_parts(first_source, coefficients, payload) {
-            Ok(BasisInsert::Innovative { pivot_source, .. }) => {
-                DecoderInnovation::Innovative { pivot_source }
-            }
-            Ok(BasisInsert::Dependent) => DecoderInnovation::Dependent,
-            Err(BasisError::InconsistentEquation) => DecoderInnovation::Inconsistent,
-            Err(error) => return Err(error.into()),
-        };
+        let innovation = self
+            .basis
+            .insert_parts_prevalidated(first_source, coefficients, payload);
         self.cache_decoded_symbols(events);
         self.deliver_ready(events);
         Ok(DecoderStatus {

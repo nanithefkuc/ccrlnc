@@ -7,4 +7,4 @@ mod types;
 
 pub use dense::DenseDecoder;
 pub use streaming::IncrementalDecoder;
-pub use types::{DecoderEvent, DecoderInnovation, DecoderStatus, DecoderUpdate};
+pub use types::{DecoderEvent, DecoderStatus, DecoderUpdate};

@@ -1,7 +1,7 @@
 use ccrlnc::{
-    BasisError, BasisInsert, CauchyAllocator, Config, DecodeError, DecoderError, DecoderEvent,
-    DecoderInnovation, DenseDecoder, IncrementalDecoder, PacketEquation, PacketError, RrefBasis,
-    SourceEncoder, SourceRepairPacket, SystematicPacket, ValidatedConfig,
+    BasisError, CauchyAllocator, Config, DecodeError, DecoderError, DecoderEvent, DenseDecoder,
+    IncrementalDecoder, Innovation, PacketEquation, PacketError, Recoder, SourceEncoder,
+    SourceRepairPacket, SystematicPacket, ValidatedConfig,
 };
 
 fn test_config() -> ValidatedConfig {
@@ -95,7 +95,7 @@ fn permutations(values: &[usize]) -> Vec<Vec<usize>> {
 }
 
 #[test]
-fn incremental_basis_matches_dense_oracle_for_all_four_packet_subsets() {
+fn incremental_decoding_matches_the_dense_oracle_for_all_four_packet_subsets() {
     let (config, systematic, _, equations) = encoded_block();
     let expected: Vec<_> = systematic
         .iter()
@@ -109,23 +109,18 @@ fn incremental_basis_matches_dense_oracle_for_all_four_packet_subsets() {
             .collect();
         let dense = DenseDecoder::decode(&config, 0, 4, &selected);
         for order in permutations(&(0..selected.len()).collect::<Vec<_>>()) {
-            let mut basis = RrefBasis::new(0, 4, config.symbol_len()).unwrap();
             let mut decoder = IncrementalDecoder::new(config.clone());
+            let mut recoder = Recoder::new(config.clone());
             let mut decoder_events = Vec::new();
             for &index in &order {
-                basis.insert(&selected[index]).unwrap();
                 decoder_events.extend(decoder.push_equation(&selected[index]).unwrap().events);
+                recoder.push_equation(&selected[index]).unwrap();
             }
 
             match &dense {
                 Ok(decoded) => {
                     assert_eq!(decoded, &expected, "subset={subset:?}, order={order:?}");
-                    assert_eq!(basis.rank(), 4, "subset={subset:?}, order={order:?}");
-                    let incremental: Vec<_> = basis
-                        .decoded_symbols()
-                        .map(|(_, payload)| payload.to_vec())
-                        .collect();
-                    assert_eq!(incremental, expected, "subset={subset:?}, order={order:?}");
+                    assert_eq!(recoder.rank(), 4, "subset={subset:?}, order={order:?}");
                     let decoder_payloads: Vec<_> = decoder_events
                         .into_iter()
                         .map(|event| match event {
@@ -139,93 +134,13 @@ fn incremental_basis_matches_dense_oracle_for_all_four_packet_subsets() {
                     );
                 }
                 Err(DecodeError::InsufficientRank { rank, required: 4 }) => {
-                    assert_eq!(basis.rank(), *rank, "subset={subset:?}, order={order:?}");
                     assert_eq!(decoder.rank(), *rank, "subset={subset:?}, order={order:?}");
+                    assert_eq!(recoder.rank(), *rank, "subset={subset:?}, order={order:?}");
                 }
                 other => panic!("unexpected dense result for subset {subset:?}: {other:?}"),
             }
         }
     }
-}
-
-#[test]
-fn basis_shift_discards_only_rows_depending_on_expired_columns() {
-    let config = test_config();
-    let source_zero =
-        PacketEquation::systematic(&config, 0, payload(0, config.symbol_len())).unwrap();
-    let source_two =
-        PacketEquation::systematic(&config, 2, payload(2, config.symbol_len())).unwrap();
-    let mut basis = RrefBasis::new(0, 4, config.symbol_len()).unwrap();
-    assert!(matches!(
-        basis.insert(&source_zero),
-        Ok(BasisInsert::Innovative { .. })
-    ));
-    basis.insert(&source_two).unwrap();
-
-    assert_eq!(basis.advance_to(1), Ok(1));
-    assert_eq!(basis.rank(), 1);
-    assert_eq!(basis.first_source(), 1);
-    let decoded: Vec<_> = basis
-        .decoded_symbols()
-        .map(|(sequence, _)| sequence)
-        .collect();
-    assert_eq!(decoded, vec![2]);
-}
-
-#[test]
-fn coupled_rows_remain_valid_across_shift_and_later_elimination() {
-    let config = test_config();
-    let source_zero = payload(0, config.symbol_len());
-    let source_two = payload(2, config.symbol_len());
-    let source_three = payload(3, config.symbol_len());
-    let xor_payloads = |left: &[u8], right: &[u8]| {
-        left.iter()
-            .zip(right)
-            .map(|(left, right)| left ^ right)
-            .collect::<Vec<_>>()
-    };
-    let zero_plus_two = PacketEquation::new(
-        &config,
-        0,
-        vec![1.into(), 0.into(), 1.into()],
-        xor_payloads(&source_zero, &source_two),
-    )
-    .unwrap();
-    let two_plus_three = PacketEquation::new(
-        &config,
-        2,
-        vec![1.into(), 1.into()],
-        xor_payloads(&source_two, &source_three),
-    )
-    .unwrap();
-    let systematic_three = PacketEquation::systematic(&config, 3, source_three.clone()).unwrap();
-    let mut basis = RrefBasis::new(0, 4, config.symbol_len()).unwrap();
-    basis.insert(&zero_plus_two).unwrap();
-    basis.insert(&two_plus_three).unwrap();
-
-    assert_eq!(basis.advance_to(1), Ok(1));
-    assert_eq!(basis.rank(), 1);
-    basis.insert(&systematic_three).unwrap();
-    let decoded: Vec<_> = basis
-        .decoded_symbols()
-        .map(|(sequence, payload)| (sequence, payload.to_vec()))
-        .collect();
-    assert_eq!(decoded, vec![(2, source_two), (3, source_three)]);
-}
-
-#[test]
-fn basis_can_represent_the_final_u64_coordinate() {
-    let config = test_config();
-    let equation =
-        PacketEquation::systematic(&config, u64::MAX, vec![7; config.symbol_len()]).unwrap();
-    let mut basis = RrefBasis::new(u64::MAX, 1, config.symbol_len()).unwrap();
-    assert!(matches!(
-        basis.insert(&equation),
-        Ok(BasisInsert::Innovative {
-            pivot_source: u64::MAX,
-            rank: 1,
-        })
-    ));
 }
 
 #[test]
@@ -237,7 +152,7 @@ fn incremental_decoder_recovers_erased_sources_and_delivers_in_order() {
     assert!(first.events.is_empty());
     assert!(matches!(
         first.innovation,
-        DecoderInnovation::Innovative { pivot_source: 1 }
+        Innovation::Innovative { pivot_source: 1 }
     ));
 
     let recovered_first = decoder.push_repair(&repairs[0]).unwrap();
@@ -274,7 +189,7 @@ fn incremental_decoder_recovers_erased_sources_and_delivers_in_order() {
     assert_eq!(decoder.next_delivery(), Some(4));
 
     let duplicate = decoder.push_systematic(&systematic[1]).unwrap();
-    assert_eq!(duplicate.innovation, DecoderInnovation::Dependent);
+    assert_eq!(duplicate.innovation, Innovation::Dependent);
     assert!(duplicate.events.is_empty());
 }
 
@@ -407,7 +322,7 @@ fn decoder_rejects_old_equations_and_conflicting_payloads() {
 
     let conflicting = SystematicPacket::new(&config, 3, vec![4; 4]).unwrap();
     let update = decoder.push_systematic(&conflicting).unwrap();
-    assert_eq!(update.innovation, DecoderInnovation::Inconsistent);
+    assert_eq!(update.innovation, Innovation::Inconsistent);
     assert!(update.events.is_empty());
 }
 

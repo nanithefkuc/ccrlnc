@@ -39,10 +39,24 @@ impl CauchyAllocator {
 
     /// Return `1 / (x_i + y_r)` for a source sequence and repair serial.
     pub fn coefficient(&self, source_sequence: u64, repair_serial: u64) -> Gf256 {
-        let denominator = self
-            .source_identifier(source_sequence)
-            .add(self.repair_identifier(repair_serial));
-        denominator
+        self.coefficient_with_repair_identifier(
+            source_sequence,
+            self.repair_identifier(repair_serial),
+        )
+    }
+
+    /// Return `1 / (x_i + y_r)` given a precomputed repair identifier.
+    ///
+    /// Callers generating a full repair row should hoist
+    /// [`Self::repair_identifier`] out of the per-source loop since it is
+    /// invariant for one repair serial.
+    pub fn coefficient_with_repair_identifier(
+        &self,
+        source_sequence: u64,
+        repair_identifier: Gf256,
+    ) -> Gf256 {
+        self.source_identifier(source_sequence)
+            .add(repair_identifier)
             .inverse()
             .expect("validated Cauchy identifier pools are disjoint")
     }

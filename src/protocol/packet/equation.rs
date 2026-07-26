@@ -1,5 +1,7 @@
 //! Global coding-vector equations shared by decoders and recoders.
 
+use std::sync::Arc;
+
 use crate::{CauchyAllocator, CodingContext, Gf256, PacketError, ValidatedConfig};
 
 /// An uncoded source packet with an implicit unit coding vector.
@@ -7,7 +9,7 @@ use crate::{CauchyAllocator, CodingContext, Gf256, PacketError, ValidatedConfig}
 pub struct SystematicPacket {
     context: CodingContext,
     source_sequence: u64,
-    payload: Vec<u8>,
+    payload: Arc<[u8]>,
 }
 
 impl SystematicPacket {
@@ -16,6 +18,16 @@ impl SystematicPacket {
         config: &ValidatedConfig,
         source_sequence: u64,
         payload: Vec<u8>,
+    ) -> Result<Self, PacketError> {
+        Self::from_shared(config, source_sequence, Arc::from(payload))
+    }
+
+    /// Construct a systematic packet from a payload already shared with the
+    /// encoder window, avoiding a second copy of the source symbol.
+    pub(crate) fn from_shared(
+        config: &ValidatedConfig,
+        source_sequence: u64,
+        payload: Arc<[u8]>,
     ) -> Result<Self, PacketError> {
         validate_payload(config, &payload)?;
         Ok(Self {
@@ -43,7 +55,7 @@ impl SystematicPacket {
     /// Expand the implicit unit vector into a packet equation.
     pub fn equation(&self, config: &ValidatedConfig) -> Result<PacketEquation, PacketError> {
         ensure_context(config, self.context)?;
-        PacketEquation::systematic(config, self.source_sequence, self.payload.clone())
+        PacketEquation::systematic(config, self.source_sequence, self.payload.to_vec())
     }
 }
 
@@ -113,9 +125,15 @@ impl SourceRepairPacket {
         ensure_context(config, self.context)?;
         ensure_context_value(self.context, cauchy.context())?;
         let repair_serial = self.repair_serial()?;
+        let repair_identifier = cauchy.repair_identifier(repair_serial);
         let first_source = self.first_source();
         Ok((0..self.span())
-            .map(|offset| cauchy.coefficient(first_source + offset as u64, repair_serial))
+            .map(|offset| {
+                cauchy.coefficient_with_repair_identifier(
+                    first_source + offset as u64,
+                    repair_identifier,
+                )
+            })
             .collect())
     }
 

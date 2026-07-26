@@ -2,12 +2,14 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use ccrlnc::{
-    Config, IncrementalDecoder, SourceEncoder, SourcePacket, SystematicPacket, ValidatedConfig,
+    Config, Gf256, IncrementalDecoder, Recoder, SourceEncoder, SourcePacket, SystematicPacket,
+    ValidatedConfig,
 };
 
 const SYSTEMATIC_COUNT: usize = 8_192;
 const LOSS_STREAM_COUNT: usize = 2_048;
 const ENCODER_SOURCE_COUNT: usize = 512;
+const RECODE_COUNT: usize = 2_048;
 const SAMPLE_COUNT: usize = 7;
 const REPETITIONS: usize = 32;
 
@@ -37,6 +39,29 @@ fn main() {
             if encoder.repair_due() {
                 black_box(encoder.generate_repair().unwrap());
             }
+        }
+    });
+    run("recoder_systematic", SYSTEMATIC_COUNT, || {
+        let mut recoder = Recoder::new(config.clone());
+        for packet in &systematic {
+            black_box(recoder.push_systematic(packet).unwrap());
+        }
+    });
+    run("recoder_10pct_loss", loss_stream.len(), || {
+        let mut recoder = Recoder::new(config.clone());
+        for packet in &loss_stream {
+            black_box(recoder.push_source_packet(packet).unwrap());
+        }
+    });
+
+    let mut saturated = Recoder::new(config.clone());
+    for packet in &systematic[..config.recoding_window()] {
+        saturated.push_systematic(packet).unwrap();
+    }
+    let weights = recode_weights(saturated.rank());
+    run("recoder_recode", RECODE_COUNT, || {
+        for _ in 0..RECODE_COUNT {
+            black_box(saturated.recode(black_box(&weights)).unwrap());
         }
     });
 }
@@ -100,5 +125,11 @@ fn payload(source: u64, symbol_len: usize) -> Vec<u8> {
                 .wrapping_mul(31)
                 .wrapping_add((offset as u64).wrapping_mul(17)) as u8
         })
+        .collect()
+}
+
+fn recode_weights(rank: usize) -> Vec<Gf256> {
+    (0..rank)
+        .map(|index| Gf256::from_byte((index as u8).wrapping_mul(37).wrapping_add(1)))
         .collect()
 }

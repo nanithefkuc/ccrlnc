@@ -33,7 +33,7 @@
 //! ```
 
 pub mod algebra;
-pub mod basis;
+mod basis;
 pub mod decoder;
 pub mod encoder;
 pub mod error;
@@ -42,18 +42,16 @@ pub mod protocol;
 pub mod recoder;
 
 pub use algebra::{CauchyAllocator, Gf256};
-pub use basis::{BasisInsert, RrefBasis};
-pub use decoder::DenseDecoder;
-pub use decoder::{
-    DecoderEvent, DecoderInnovation, DecoderStatus, DecoderUpdate, IncrementalDecoder,
-};
+pub use basis::Innovation;
+pub use decoder::{DecoderEvent, DecoderStatus, DecoderUpdate, DenseDecoder, IncrementalDecoder};
 pub use encoder::SourceEncoder;
 pub use error::{
     BasisError, ConfigError, DecodeError, DecoderError, EncodeError, PacketError, RecodeError,
     SequenceError,
 };
+pub use protocol::config::{FIELD_SIZE, MAX_DECODING_WINDOW};
 pub use protocol::{
     CodingContext, Config, PacketEquation, RecodedPacket, SequenceUnwrapper, SourcePacket,
     SourceRepairPacket, SystematicPacket, ValidatedConfig,
 };
-pub use recoder::{Recoder, RecoderInsert, RecoderUpdate};
+pub use recoder::{Recoder, RecoderUpdate};

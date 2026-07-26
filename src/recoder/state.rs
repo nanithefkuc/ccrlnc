@@ -1,37 +1,30 @@
 //! Bounded-window intermediate-node recoding.
 
 use crate::{
-    BasisError, BasisInsert, CauchyAllocator, Gf256, PacketEquation, RecodeError, RecodedPacket,
-    RrefBasis, SourcePacket, SourceRepairPacket, SystematicPacket, ValidatedConfig,
+    BasisError, CauchyAllocator, CodingContext, Gf256, Innovation, PacketEquation, PacketError,
+    RecodeError, RecodedPacket, SourcePacket, SourceRepairPacket, SystematicPacket,
+    ValidatedConfig,
 };
 
-/// Whether an incoming packet changed the recoder's innovative basis.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RecoderInsert {
-    /// The packet introduced a new absolute pivot coordinate.
-    Innovative { pivot_source: u64 },
-    /// The packet was already in the retained span.
-    Dependent,
-    /// The coding vector was dependent but its payload contradicted the basis.
-    Inconsistent,
-}
+use super::basis::RecoderBasis;
 
 /// Result of processing one packet at an intermediate node.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct RecoderUpdate {
     /// Innovation status of the incoming packet.
-    pub insertion: RecoderInsert,
+    pub innovation: Innovation,
     /// Number of equations discarded while advancing the recoding window.
     pub evicted: usize,
     /// Basis rank after eviction and insertion.
     pub rank: usize,
 }
 
-/// An intermediate-node innovative basis constrained to `w_r` coordinates.
+/// An intermediate-node innovative basis constrained to `recoding_window`
+/// source coordinates.
 pub struct Recoder {
     config: ValidatedConfig,
     cauchy: CauchyAllocator,
-    basis: RrefBasis,
+    basis: RecoderBasis,
     latest_endpoint: Option<u64>,
 }
 
@@ -39,7 +32,7 @@ impl Recoder {
     /// Construct an empty recoder whose source stream begins at sequence zero.
     pub fn new(config: ValidatedConfig) -> Self {
         let cauchy = CauchyAllocator::new(&config);
-        let basis = RrefBasis::new(0, config.recoding_window(), config.symbol_len())
+        let basis = RecoderBasis::new(0, config.recoding_window(), config.symbol_len())
             .expect("validated configuration has a representable recoding basis");
         Self {
             config,
@@ -64,9 +57,27 @@ impl Recoder {
         self.basis.first_source()
     }
 
+    /// Last source coordinate in the current recoding window.
+    pub fn window_end(&self) -> u64 {
+        self.basis.first_source() + (self.config.recoding_window() as u64 - 1)
+    }
+
     /// Number of innovative equations currently available for recoding.
-    pub fn rank(&self) -> usize {
+    pub const fn rank(&self) -> usize {
         self.basis.rank()
+    }
+
+    /// Whether the recoder currently retains no equations.
+    pub const fn is_empty(&self) -> bool {
+        self.basis.rank() == 0
+    }
+
+    /// Absolute pivot coordinates of the retained equations, ascending.
+    ///
+    /// [`Recoder::recode`] consumes one mixing weight per retained equation in
+    /// exactly this order.
+    pub fn pivots(&self) -> impl Iterator<Item = u64> + '_ {
+        self.basis.pivots()
     }
 
     /// Process an uncoded source packet.
@@ -125,15 +136,37 @@ impl Recoder {
         )
     }
 
+    /// Combine retained innovative rows with caller-supplied GF(256) weights.
+    ///
+    /// Weights are matched to retained equations in ascending pivot order; see
+    /// [`Recoder::pivots`].
+    pub fn recode(&self, weights: &[Gf256]) -> Result<RecodedPacket, RecodeError> {
+        if weights.len() != self.basis.rank() {
+            return Err(RecodeError::WrongCoefficientCount {
+                expected: self.basis.rank(),
+                actual: weights.len(),
+            });
+        }
+        let Some((first_source, coefficients, payload)) = self.basis.combine_rows(weights) else {
+            return Err(RecodeError::ZeroCombination);
+        };
+        Ok(RecodedPacket::new(
+            &self.config,
+            first_source,
+            coefficients,
+            payload,
+        )?)
+    }
+
     fn push_parts(
         &mut self,
-        context: crate::CodingContext,
+        context: CodingContext,
         first_source: u64,
         coefficients: &[Gf256],
         payload: &[u8],
     ) -> Result<RecoderUpdate, RecodeError> {
         if context != self.config.context() {
-            return Err(crate::PacketError::ContextMismatch {
+            return Err(PacketError::ContextMismatch {
                 expected: self.config.context(),
                 actual: context,
             }
@@ -161,38 +194,13 @@ impl Recoder {
             }
             self.latest_endpoint = Some(endpoint);
         }
-        let insertion = match self.basis.insert_parts(first_source, coefficients, payload) {
-            Ok(BasisInsert::Innovative { pivot_source, .. }) => {
-                RecoderInsert::Innovative { pivot_source }
-            }
-            Ok(BasisInsert::Dependent) => RecoderInsert::Dependent,
-            Err(BasisError::InconsistentEquation) => RecoderInsert::Inconsistent,
-            Err(error) => return Err(error.into()),
-        };
         Ok(RecoderUpdate {
-            insertion,
+            innovation: self
+                .basis
+                .insert_prevalidated(first_source, coefficients, payload),
             evicted,
             rank: self.basis.rank(),
         })
-    }
-
-    /// Combine retained innovative rows with caller-supplied GF(256) weights.
-    pub fn recode(&self, weights: &[Gf256]) -> Result<RecodedPacket, RecodeError> {
-        if weights.len() != self.basis.rank() {
-            return Err(RecodeError::WrongCoefficientCount {
-                expected: self.basis.rank(),
-                actual: weights.len(),
-            });
-        }
-        let Some((first_source, coefficients, payload)) = self.basis.combine_rows(weights) else {
-            return Err(RecodeError::ZeroCombination);
-        };
-        Ok(RecodedPacket::new(
-            &self.config,
-            first_source,
-            coefficients,
-            payload,
-        )?)
     }
 
     fn validate_parts(

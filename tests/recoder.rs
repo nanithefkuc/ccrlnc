@@ -1,7 +1,7 @@
 use ccrlnc::{
-    BasisError, Config, DecoderError, DecoderEvent, Gf256, IncrementalDecoder, PacketError,
-    RecodeError, RecodedPacket, Recoder, RecoderInsert, SourceEncoder, SystematicPacket,
-    ValidatedConfig,
+    BasisError, Config, DecoderError, DecoderEvent, Gf256, IncrementalDecoder, Innovation,
+    PacketEquation, PacketError, RecodeError, RecodedPacket, Recoder, SourceEncoder,
+    SystematicPacket, ValidatedConfig,
 };
 
 fn test_config() -> ValidatedConfig {
@@ -155,17 +155,17 @@ fn recoder_tracks_dependency_inconsistency_and_window_eviction() {
     let mut recoder = Recoder::new(config.clone());
 
     assert!(matches!(
-        recoder.push_systematic(&source_zero).unwrap().insertion,
-        RecoderInsert::Innovative { pivot_source: 0 }
+        recoder.push_systematic(&source_zero).unwrap().innovation,
+        Innovation::Innovative { pivot_source: 0 }
     ));
     assert_eq!(
-        recoder.push_systematic(&source_zero).unwrap().insertion,
-        RecoderInsert::Dependent
+        recoder.push_systematic(&source_zero).unwrap().innovation,
+        Innovation::Dependent
     );
     let conflicting = SystematicPacket::new(&config, 0, vec![9; 4]).unwrap();
     assert_eq!(
-        recoder.push_systematic(&conflicting).unwrap().insertion,
-        RecoderInsert::Inconsistent
+        recoder.push_systematic(&conflicting).unwrap().innovation,
+        Innovation::Inconsistent
     );
 
     let shifted = recoder.push_systematic(&source_two).unwrap();
@@ -342,5 +342,83 @@ fn recoder_handles_the_final_u64_coordinate() {
     assert_eq!(
         packet.equation().payload(),
         &[Gf256::from_byte(7).mul(Gf256::from_byte(42)).to_byte()]
+    );
+}
+
+#[test]
+fn window_advance_evicts_only_rows_pivoted_on_expired_coordinates() {
+    let config = test_config();
+    let sources: Vec<_> = (0u8..6)
+        .map(|source| {
+            SystematicPacket::new(
+                &config,
+                u64::from(source),
+                payload(source, config.symbol_len()),
+            )
+            .unwrap()
+        })
+        .collect();
+    let mut recoder = Recoder::new(config);
+
+    recoder.push_systematic(&sources[0]).unwrap();
+    recoder.push_systematic(&sources[2]).unwrap();
+    assert_eq!(recoder.window_start(), 0);
+    assert_eq!(recoder.pivots().collect::<Vec<_>>(), vec![0, 2]);
+
+    // Source 4 ends the window at [1, 4], expiring only the row pivoted on 0.
+    let shifted = recoder.push_systematic(&sources[4]).unwrap();
+    assert_eq!(shifted.evicted, 1);
+    assert_eq!(shifted.rank, 2);
+    assert_eq!(recoder.window_start(), 1);
+    assert_eq!(recoder.window_end(), 4);
+    assert_eq!(recoder.pivots().collect::<Vec<_>>(), vec![2, 4]);
+
+    let shifted = recoder.push_systematic(&sources[5]).unwrap();
+    assert_eq!(shifted.evicted, 0);
+    assert_eq!(recoder.pivots().collect::<Vec<_>>(), vec![2, 4, 5]);
+}
+
+#[test]
+fn coupled_rows_stay_recodable_across_a_window_shift() {
+    let config = test_config();
+    let symbols: Vec<_> = (0u8..5)
+        .map(|source| payload(source, config.symbol_len()))
+        .collect();
+    let xor = |left: &[u8], right: &[u8]| -> Vec<u8> {
+        left.iter().zip(right).map(|(a, b)| a ^ b).collect()
+    };
+    let zero_plus_two = PacketEquation::new(
+        &config,
+        0,
+        field_values(&[1, 0, 1]),
+        xor(&symbols[0], &symbols[2]),
+    )
+    .unwrap();
+    let two_plus_three = PacketEquation::new(
+        &config,
+        2,
+        field_values(&[1, 1]),
+        xor(&symbols[2], &symbols[3]),
+    )
+    .unwrap();
+    let systematic_four = SystematicPacket::new(&config, 4, symbols[4].clone()).unwrap();
+
+    let mut recoder = Recoder::new(config.clone());
+    recoder.push_equation(&zero_plus_two).unwrap();
+    recoder.push_equation(&two_plus_three).unwrap();
+    assert_eq!(recoder.pivots().collect::<Vec<_>>(), vec![0, 2]);
+
+    // The window becomes [1, 4] and drops the row pivoted on the expired 0.
+    // The row pivoted on 2 references no expired coordinate and survives.
+    let shifted = recoder.push_systematic(&systematic_four).unwrap();
+    assert_eq!(shifted.evicted, 1);
+    assert_eq!(recoder.pivots().collect::<Vec<_>>(), vec![2, 4]);
+
+    let recoded = recoder.recode(&field_values(&[1, 1])).unwrap();
+    assert_eq!(recoded.equation().first_source(), 2);
+    assert_eq!(recoded.equation().coefficients(), field_values(&[1, 1, 1]));
+    assert_eq!(
+        recoded.equation().payload(),
+        xor(&xor(&symbols[2], &symbols[3]), &symbols[4])
     );
 }

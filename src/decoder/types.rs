@@ -1,15 +1,6 @@
 //! Results emitted while processing streaming equations.
 
-/// Whether an accepted equation increased decoder rank.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum DecoderInnovation {
-    /// The equation introduced a new absolute pivot coordinate.
-    Innovative { pivot_source: u64 },
-    /// The equation was a linear combination of retained rows.
-    Dependent,
-    /// The coding vector was dependent but its payload contradicted the basis.
-    Inconsistent,
-}
+use crate::Innovation;
 
 /// One source-stream decision emitted in absolute sequence order.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -29,7 +20,7 @@ pub enum DecoderEvent {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DecoderUpdate {
     /// Innovation status of the incoming equation.
-    pub innovation: DecoderInnovation,
+    pub innovation: Innovation,
     /// Basis rank after window advancement and insertion.
     pub rank: usize,
     /// Newly ordered source decisions.
@@ -40,7 +31,7 @@ pub struct DecoderUpdate {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DecoderStatus {
     /// Innovation status of the incoming equation.
-    pub innovation: DecoderInnovation,
+    pub innovation: Innovation,
     /// Basis rank after window advancement and insertion.
     pub rank: usize,
 }

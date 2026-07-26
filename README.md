@@ -14,13 +14,14 @@ to the caller.
 - `algebra`: GF(256) arithmetic and Cauchy coefficient allocation.
 - `protocol`: validated coding configuration, packet equations, and sequence
   unwrapping.
-- `basis`: reusable reduced-row-echelon equation basis.
 - `encoder`, `decoder`, and `recoder`: source, receiver, and intermediate-node
   coding state.
 - `error`: operation-specific error types.
 
-The `kernel` module is crate-private and contains architecture-dispatched
-payload operations. Root-level re-exports provide the main application API.
+The `basis` and `kernel` modules are crate-private. `basis` holds the shared
+forward-echelon window machinery behind `IncrementalDecoder` and `Recoder`;
+`kernel` holds architecture-dispatched payload operations. Root-level
+re-exports provide the main application API.
 
 ## Requirements
 
@@ -89,20 +90,23 @@ Run the dependency-free benchmark executable in release mode:
 cargo bench --bench performance
 ```
 
-It writes CSV measurements for systematic decoding, 10%-loss decoding, and
-steady-state source encoding. Each result is the median of seven samples, with
-32 repetitions per sample. Timings depend on the target CPU, compiler, and
-build settings; record those details alongside benchmark output when comparing
-revisions.
+It writes CSV measurements for systematic decoding, 10%-loss decoding,
+steady-state source encoding, and the three recoder paths. Each result is the
+median of seven samples, with 32 repetitions per sample. Timings depend on the
+target CPU, compiler, and build settings; record those details alongside
+benchmark output when comparing revisions.
 
 Measured baseline (Intel Core Ultra 7 258V, Rust 1.93.0, Linux, release
-profile):
+profile, pinned to one core):
 
 | Benchmark | Median ns/item | Items/s |
 | --- | ---: | ---: |
-| Systematic decoder | 258.11 | 3,874,274 |
-| Decoder, 10% loss | 1,123.11 | 890,385 |
-| Encoder steady state | 1,008.80 | 991,275 |
+| Systematic decoder | 235.6 | 4,244,482 |
+| Decoder, 10% loss | 967.2 | 1,033,912 |
+| Encoder steady state | 784.1 | 1,275,347 |
+| Systematic recoder | 46.7 | 21,413,276 |
+| Recoder, 10% loss | 799.9 | 1,250,156 |
+| Recoder, mix and emit | 1,654.1 | 604,564 |
 
 ## Publishing
 
@@ -117,9 +121,4 @@ Add the canonical repository URL to the package metadata before publishing.
 
 ## License
 
-Licensed under either of:
-
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
-
-at your option.
+MIT.

@@ -1,6 +1,7 @@
 //! Scalar on-demand source encoder.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use crate::Gf256;
 use crate::{CauchyAllocator, EncodeError, SourceRepairPacket, SystematicPacket, ValidatedConfig};
@@ -9,7 +10,7 @@ use crate::{CauchyAllocator, EncodeError, SourceRepairPacket, SystematicPacket, 
 pub struct SourceEncoder {
     config: ValidatedConfig,
     cauchy: CauchyAllocator,
-    sources: VecDeque<(u64, Vec<u8>)>,
+    sources: VecDeque<(u64, Arc<[u8]>)>,
     next_source: u64,
     sources_since_repair: usize,
 }
@@ -64,10 +65,11 @@ impl SourceEncoder {
             .next_source
             .checked_add(1)
             .ok_or(EncodeError::SequenceExhausted)?;
-        let owned_payload = payload.to_vec();
-        let packet = SystematicPacket::new(&self.config, self.next_source, owned_payload.clone())
-            .expect("encoder validates systematic packet payload");
-        self.sources.push_back((self.next_source, owned_payload));
+        let shared: Arc<[u8]> = Arc::from(payload);
+        let packet =
+            SystematicPacket::from_shared(&self.config, self.next_source, Arc::clone(&shared))
+                .expect("encoder validates systematic packet payload");
+        self.sources.push_back((self.next_source, shared));
         if self.sources.len() > self.config.encoding_window() {
             self.sources.pop_front();
         }
@@ -83,12 +85,15 @@ impl SourceEncoder {
         }
         let endpoint = self.next_source - 1;
         let repair_serial = (self.next_source / self.config.source_packets_per_repair() as u64) - 1;
+        let repair_identifier = self.cauchy.repair_identifier(repair_serial);
         let mut payload = vec![0; self.config.symbol_len()];
         let mut sources = [(Gf256::ZERO, &[][..]); crate::protocol::config::MAX_DECODING_WINDOW];
         let mut source_count = 0;
         for (source_sequence, source_payload) in &self.sources {
-            let coefficient = self.cauchy.coefficient(*source_sequence, repair_serial);
-            sources[source_count] = (coefficient, source_payload);
+            let coefficient = self
+                .cauchy
+                .coefficient_with_repair_identifier(*source_sequence, repair_identifier);
+            sources[source_count] = (coefficient, source_payload.as_ref());
             source_count += 1;
         }
         crate::kernel::xor_scaled_many(&mut payload, &sources[..source_count]);

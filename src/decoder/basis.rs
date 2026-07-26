@@ -2,9 +2,8 @@
 
 #[cfg(test)]
 use crate::PacketEquation;
-use crate::{BasisError, BasisInsert, Gf256};
-
-use super::payload_slab::PayloadSlab;
+use crate::basis::{Innovation, PayloadSlab, checked_window_last};
+use crate::{BasisError, Gf256};
 
 pub(crate) struct DecoderBasis {
     first_source: u64,
@@ -91,7 +90,7 @@ impl DecoderBasis {
     }
 
     #[cfg(test)]
-    pub(crate) fn insert(&mut self, equation: &PacketEquation) -> Result<BasisInsert, BasisError> {
+    pub(crate) fn insert(&mut self, equation: &PacketEquation) -> Result<Innovation, BasisError> {
         self.insert_parts(
             equation.first_source(),
             equation.coefficients(),
@@ -99,12 +98,24 @@ impl DecoderBasis {
         )
     }
 
+    #[cfg(test)]
     pub(crate) fn insert_parts(
         &mut self,
         first_source: u64,
         input_coefficients: &[Gf256],
         input_payload: &[u8],
-    ) -> Result<BasisInsert, BasisError> {
+    ) -> Result<Innovation, BasisError> {
+        self.validate_insert(first_source, input_coefficients, input_payload)?;
+        Ok(self.insert_parts_prevalidated(first_source, input_coefficients, input_payload))
+    }
+
+    #[cfg(test)]
+    fn validate_insert(
+        &self,
+        first_source: u64,
+        input_coefficients: &[Gf256],
+        input_payload: &[u8],
+    ) -> Result<(), BasisError> {
         if input_payload.len() != self.symbol_len {
             return Err(BasisError::WrongPayloadLength {
                 expected: self.symbol_len,
@@ -121,6 +132,22 @@ impl DecoderBasis {
                 return Err(BasisError::NonzeroOutsideWindow { source_sequence });
             }
         }
+        Ok(())
+    }
+
+    /// Reduce and insert an equation whose payload length and coefficient
+    /// support the caller has already validated against the current window.
+    pub(crate) fn insert_parts_prevalidated(
+        &mut self,
+        first_source: u64,
+        input_coefficients: &[Gf256],
+        input_payload: &[u8],
+    ) -> Innovation {
+        debug_assert_eq!(
+            input_payload.len(),
+            self.symbol_len,
+            "insert_parts_prevalidated requires a caller-validated payload length"
+        );
         if input_coefficients == [Gf256::ONE] && self.row(first_source).is_none() {
             let slot = self.slot_index(first_source);
             self.payloads.row_mut(slot).copy_from_slice(input_payload);
@@ -130,10 +157,9 @@ impl DecoderBasis {
             });
             self.rank += 1;
             self.propagate_decoded(first_source);
-            return Ok(BasisInsert::Innovative {
+            return Innovation::Innovative {
                 pivot_source: first_source,
-                rank: self.rank,
-            });
+            };
         }
 
         let (mut coefficients, mut payload) = {
@@ -164,7 +190,7 @@ impl DecoderBasis {
                 if payload.iter().any(|value| *value != 0) {
                     self.coefficient_scratch = coefficients;
                     self.payload_scratch = payload;
-                    return Err(BasisError::InconsistentEquation);
+                    return Innovation::Inconsistent;
                 }
                 break 'reduction None;
             };
@@ -191,7 +217,7 @@ impl DecoderBasis {
         let Some(pivot_index) = pivot_index else {
             self.coefficient_scratch = coefficients;
             self.payload_scratch = payload;
-            return Ok(BasisInsert::Dependent);
+            return Innovation::Dependent;
         };
 
         crate::kernel::xor_scaled_many(&mut payload, &payload_sources[..payload_source_count]);
@@ -243,10 +269,7 @@ impl DecoderBasis {
 
         self.coefficient_scratch = coefficients;
         self.payload_scratch = payload;
-        Ok(BasisInsert::Innovative {
-            pivot_source,
-            rank: self.rank,
-        })
+        Innovation::Innovative { pivot_source }
     }
 
     pub(crate) fn drain_decoded(&mut self) -> Vec<(u64, Vec<u8>)> {
@@ -347,15 +370,6 @@ fn trim_trailing_zeros(coefficients: &mut Vec<Gf256>) {
     }
     debug_assert!(!coefficients.is_empty());
 }
-
-fn checked_window_last(first_source: u64, width: usize) -> Result<u64, BasisError> {
-    let width_minus_one =
-        u64::try_from(width - 1).map_err(|_| BasisError::WindowSequenceOverflow)?;
-    first_source
-        .checked_add(width_minus_one)
-        .ok_or(BasisError::WindowSequenceOverflow)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -445,7 +459,7 @@ mod tests {
             let systematic = PacketEquation::systematic(&config, source, payload.clone()).unwrap();
             assert!(matches!(
                 basis.insert(&systematic),
-                Ok(BasisInsert::Innovative { pivot_source, .. }) if pivot_source == source
+                Ok(Innovation::Innovative { pivot_source }) if pivot_source == source
             ));
             assert_eq!(basis.drain_decoded(), vec![(source, payload)]);
             assert!(basis.rank() <= 8);
@@ -498,7 +512,7 @@ mod tests {
         assert!(basis.row(2).is_some());
         assert_eq!(
             basis.insert(&equation(&config, 1, &[1, 1], payload)),
-            Ok(BasisInsert::Dependent)
+            Ok(Innovation::Dependent)
         );
         assert_eq!(basis.rank(), 2);
     }

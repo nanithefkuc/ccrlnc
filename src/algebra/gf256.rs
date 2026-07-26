@@ -50,8 +50,7 @@ impl Gf256 {
         if self.0 == 0 {
             return None;
         }
-        let exponent = 255 - LOG[self.0 as usize] as usize;
-        Some(Self(EXP[exponent]))
+        Some(Self(INVERSE[self.0 as usize]))
     }
 
     /// Divide by a nonzero field element.
@@ -159,6 +158,18 @@ const fn build_log() -> [u8; 256] {
 
 const EXP: [u8; 510] = build_exp();
 const LOG: [u8; 256] = build_log();
+
+const fn build_inverse() -> [u8; 256] {
+    let mut table = [0u8; 256];
+    let mut value: usize = 1;
+    while value < 256 {
+        table[value] = EXP[255 - LOG[value] as usize];
+        value += 1;
+    }
+    table
+}
+
+const INVERSE: [u8; 256] = build_inverse();
 
 #[cfg(test)]
 mod tests {
