@@ -171,8 +171,8 @@ impl DecoderBasis {
             payload.extend_from_slice(input_payload);
             (coefficients, payload)
         };
-        let mut payload_sources =
-            [(Gf256::ZERO, &[][..]); crate::protocol::config::MAX_DECODING_WINDOW];
+        let mut payload_coefficients = [Gf256::ZERO; crate::protocol::config::MAX_DECODING_WINDOW];
+        let mut payload_sources = [&[][..]; crate::protocol::config::MAX_DECODING_WINDOW];
         let mut payload_source_count = 0;
         let scratch_first = first_source;
         let mut search_from = 0;
@@ -183,8 +183,9 @@ impl DecoderBasis {
                 .position(|coefficient| *coefficient != Gf256::ZERO)
                 .map(|index| search_from + index)
             else {
-                crate::kernel::xor_scaled_many(
+                fff::ops::mul_add_gather::<fff::Gf8>(
                     &mut payload,
+                    &payload_coefficients[..payload_source_count],
                     &payload_sources[..payload_source_count],
                 );
                 if payload.iter().any(|value| *value != 0) {
@@ -203,13 +204,15 @@ impl DecoderBasis {
             if coefficients.len() < required_len {
                 coefficients.resize(required_len, Gf256::ZERO);
             }
-            crate::kernel::xor_scaled_coefficients(
-                &mut coefficients[index..required_len],
-                factor,
-                &row.coefficients,
-            );
+            for (destination, &source) in coefficients[index..required_len]
+                .iter_mut()
+                .zip(&row.coefficients)
+            {
+                *destination += factor.mul(source);
+            }
             let row_slot = self.slot_index(pivot_source);
-            payload_sources[payload_source_count] = (factor, self.payloads.row(row_slot));
+            payload_coefficients[payload_source_count] = factor;
+            payload_sources[payload_source_count] = self.payloads.row(row_slot);
             payload_source_count += 1;
             search_from = index + 1;
         };
@@ -220,17 +223,20 @@ impl DecoderBasis {
             return Innovation::Dependent;
         };
 
-        crate::kernel::xor_scaled_many(&mut payload, &payload_sources[..payload_source_count]);
+        fff::ops::mul_add_gather::<fff::Gf8>(
+            &mut payload,
+            &payload_coefficients[..payload_source_count],
+            &payload_sources[..payload_source_count],
+        );
 
         coefficients.drain(..pivot_index);
         let pivot_source = scratch_first + pivot_index as u64;
-        let inverse = coefficients[0]
-            .inverse()
-            .expect("a selected pivot is nonzero");
+        debug_assert_ne!(coefficients[0], Gf256::ZERO);
+        let inverse = coefficients[0].inv();
         for coefficient in &mut coefficients {
             *coefficient *= inverse;
         }
-        crate::kernel::scale(&mut payload, inverse);
+        fff::ops::mul_assign::<fff::Gf8>(&mut payload, inverse);
 
         // Known later pivots are unit rows. Substitute them before committing
         // the new row so a newly solvable row starts propagation immediately.
@@ -248,7 +254,7 @@ impl DecoderBasis {
                 continue;
             };
             *coefficient = Gf256::ZERO;
-            crate::kernel::xor_scaled(&mut payload, factor, self.payloads.row(known_slot));
+            fff::ops::mul_add::<fff::Gf8>(&mut payload, factor, self.payloads.row(known_slot));
         }
         trim_trailing_zeros(&mut coefficients);
         debug_assert!(coefficients.len() <= self.max_span);
@@ -299,9 +305,8 @@ impl DecoderBasis {
                 .row(known_source)
                 .map(|_| self.slot_index(known_source))
                 .expect("a decoded pivot row is retained");
-            let mut payload_destinations =
-                [(0, Gf256::ZERO); crate::protocol::config::MAX_DECODING_WINDOW];
-            let mut payload_destination_count = 0;
+            let mut payload_coefficients =
+                [Gf256::ZERO; crate::protocol::config::MAX_DECODING_WINDOW];
             let earliest_affected = known_source
                 .saturating_sub((self.max_span - 1) as u64)
                 .max(self.first_source);
@@ -321,16 +326,13 @@ impl DecoderBasis {
                 trim_trailing_zeros(&mut row.coefficients);
                 let became_unit = row.is_unit();
                 let row_slot = self.slot_index(pivot_source);
-                payload_destinations[payload_destination_count] = (row_slot, factor);
-                payload_destination_count += 1;
+                payload_coefficients[row_slot] = factor;
                 if became_unit {
                     queue.push(pivot_source);
                 }
             }
-            self.payloads.xor_scaled_rows_from_slot(
-                known_slot,
-                &payload_destinations[..payload_destination_count],
-            );
+            self.payloads
+                .mul_add_rows_from_slot(known_slot, &payload_coefficients[..self.width]);
         }
         self.propagation_queue = queue;
     }
@@ -398,7 +400,7 @@ mod tests {
         PacketEquation::new(
             config,
             first_source,
-            coefficients.iter().copied().map(Gf256::from_byte).collect(),
+            coefficients.iter().copied().map(Gf256::from_raw).collect(),
             payload,
         )
         .unwrap()

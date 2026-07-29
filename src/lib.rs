@@ -37,7 +37,6 @@ mod basis;
 pub mod decoder;
 pub mod encoder;
 pub mod error;
-mod kernel;
 pub mod protocol;
 pub mod recoder;
 

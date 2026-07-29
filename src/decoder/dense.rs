@@ -72,9 +72,8 @@ impl DenseDecoder {
             };
             rows.swap(rank, pivot);
 
-            let inverse = rows[rank].coefficients[column]
-                .inverse()
-                .expect("a selected pivot is nonzero");
+            debug_assert_ne!(rows[rank].coefficients[column], Gf256::ZERO);
+            let inverse = rows[rank].coefficients[column].inv();
             scale_row(&mut rows[rank], inverse);
 
             let pivot_coefficients = rows[rank].coefficients.clone();
@@ -122,9 +121,7 @@ fn scale_row(row: &mut DenseRow, scale: Gf256) {
     for coefficient in &mut row.coefficients {
         *coefficient *= scale;
     }
-    for value in &mut row.payload {
-        *value = scale.mul(Gf256::from_byte(*value)).to_byte();
-    }
+    fff::ops::mul_assign::<fff::Gf8>(&mut row.payload, scale);
 }
 
 fn xor_scaled_row(
@@ -136,7 +133,5 @@ fn xor_scaled_row(
     for (destination, &source) in destination.coefficients.iter_mut().zip(source_coefficients) {
         *destination += scale.mul(source);
     }
-    for (destination, &source) in destination.payload.iter_mut().zip(source_payload) {
-        *destination ^= scale.mul(Gf256::from_byte(source)).to_byte();
-    }
+    fff::ops::mul_add::<fff::Gf8>(&mut destination.payload, scale, source_payload);
 }

@@ -130,6 +130,6 @@ fn payload(source: u64, symbol_len: usize) -> Vec<u8> {
 
 fn recode_weights(rank: usize) -> Vec<Gf256> {
     (0..rank)
-        .map(|index| Gf256::from_byte((index as u8).wrapping_mul(37).wrapping_add(1)))
+        .map(|index| Gf256::from_raw((index as u8).wrapping_mul(37).wrapping_add(1)))
         .collect()
 }

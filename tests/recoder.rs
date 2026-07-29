@@ -41,7 +41,7 @@ fn encoded_sources(config: &ValidatedConfig) -> Vec<SystematicPacket> {
 }
 
 fn field_values(values: &[u8]) -> Vec<Gf256> {
-    values.iter().copied().map(Gf256::from_byte).collect()
+    values.iter().copied().map(Gf256::from_raw).collect()
 }
 
 fn decoded_events(updates: impl IntoIterator<Item = Vec<DecoderEvent>>) -> Vec<(u64, Vec<u8>)> {
@@ -75,14 +75,14 @@ fn recoder_combines_normalized_rows_and_trims_zero_boundaries() {
     let mut expected = vec![0; config.symbol_len()];
     for (source, &weight) in sources.iter().zip(&weights) {
         for (output, &value) in expected.iter_mut().zip(source.payload()) {
-            *output ^= weight.mul(Gf256::from_byte(value)).to_byte();
+            *output ^= weight.mul(Gf256::from_raw(value)).to_raw();
         }
     }
     assert_eq!(packet.equation().payload(), expected);
 
     let trimmed = recoder.recode(&field_values(&[0, 5, 0, 0])).unwrap();
     assert_eq!(trimmed.equation().first_source(), 1);
-    assert_eq!(trimmed.equation().coefficients(), &[Gf256::from_byte(5)]);
+    assert_eq!(trimmed.equation().coefficients(), &[Gf256::from_raw(5)]);
 }
 
 #[test]
@@ -131,7 +131,7 @@ fn recoding_non_unit_repair_rows_preserves_the_source_equation() {
     for (offset, &coefficient) in recoded.equation().coefficients().iter().enumerate() {
         let source = &sources[recoded.equation().first_source() as usize + offset];
         for (output, &value) in expected.iter_mut().zip(source.payload()) {
-            *output ^= coefficient.mul(Gf256::from_byte(value)).to_byte();
+            *output ^= coefficient.mul(Gf256::from_raw(value)).to_raw();
         }
     }
     assert_eq!(recoded.equation().payload(), expected);
@@ -336,12 +336,12 @@ fn recoder_handles_the_final_u64_coordinate() {
     let source = SystematicPacket::new(&config, u64::MAX, vec![42]).unwrap();
     let mut recoder = Recoder::new(config);
     recoder.push_systematic(&source).unwrap();
-    let packet = recoder.recode(&[Gf256::from_byte(7)]).unwrap();
+    let packet = recoder.recode(&[Gf256::from_raw(7)]).unwrap();
     assert_eq!(packet.equation().first_source(), u64::MAX);
-    assert_eq!(packet.equation().coefficients(), &[Gf256::from_byte(7)]);
+    assert_eq!(packet.equation().coefficients(), &[Gf256::from_raw(7)]);
     assert_eq!(
         packet.equation().payload(),
-        &[Gf256::from_byte(7).mul(Gf256::from_byte(42)).to_byte()]
+        &[Gf256::from_raw(7).mul(Gf256::from_raw(42)).to_raw()]
     );
 }
 

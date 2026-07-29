@@ -28,13 +28,13 @@ impl CauchyAllocator {
     /// Return the periodic field identifier for an absolute source sequence.
     pub fn source_identifier(&self, source_sequence: u64) -> Gf256 {
         let index = source_sequence % self.source_identifiers as u64;
-        Gf256::from_byte(index as u8)
+        Gf256::from_raw(index as u8)
     }
 
     /// Return the periodic field identifier for a source repair serial number.
     pub fn repair_identifier(&self, repair_serial: u64) -> Gf256 {
         let index = repair_serial % self.repair_identifiers as u64;
-        Gf256::from_byte((self.source_identifiers + index as usize) as u8)
+        Gf256::from_raw((self.source_identifiers + index as usize) as u8)
     }
 
     /// Return `1 / (x_i + y_r)` for a source sequence and repair serial.
@@ -55,10 +55,15 @@ impl CauchyAllocator {
         source_sequence: u64,
         repair_identifier: Gf256,
     ) -> Gf256 {
-        self.source_identifier(source_sequence)
-            .add(repair_identifier)
-            .inverse()
-            .expect("validated Cauchy identifier pools are disjoint")
+        let denominator = self
+            .source_identifier(source_sequence)
+            .add(repair_identifier);
+        debug_assert_ne!(
+            denominator,
+            Gf256::ZERO,
+            "validated Cauchy identifier pools are disjoint"
+        );
+        denominator.inv()
     }
 
     /// Number of source identifiers in the periodic pool.
@@ -84,12 +89,12 @@ mod tests {
         let mut seen = [false; FIELD_SIZE];
 
         for sequence in 0..allocator.source_identifier_count() as u64 {
-            let id = allocator.source_identifier(sequence).to_byte() as usize;
+            let id = allocator.source_identifier(sequence).to_raw() as usize;
             assert!(!seen[id]);
             seen[id] = true;
         }
         for serial in 0..allocator.repair_identifier_count() as u64 {
-            let id = allocator.repair_identifier(serial).to_byte() as usize;
+            let id = allocator.repair_identifier(serial).to_raw() as usize;
             assert!(!seen[id]);
             seen[id] = true;
         }
