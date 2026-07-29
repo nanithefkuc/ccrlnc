@@ -87,16 +87,22 @@ impl SourceEncoder {
         let repair_serial = (self.next_source / self.config.source_packets_per_repair() as u64) - 1;
         let repair_identifier = self.cauchy.repair_identifier(repair_serial);
         let mut payload = vec![0; self.config.symbol_len()];
-        let mut sources = [(Gf256::ZERO, &[][..]); crate::protocol::config::MAX_DECODING_WINDOW];
+        let mut coefficients = [Gf256::ZERO; crate::protocol::config::MAX_DECODING_WINDOW];
+        let mut sources = [&[][..]; crate::protocol::config::MAX_DECODING_WINDOW];
         let mut source_count = 0;
         for (source_sequence, source_payload) in &self.sources {
             let coefficient = self
                 .cauchy
                 .coefficient_with_repair_identifier(*source_sequence, repair_identifier);
-            sources[source_count] = (coefficient, source_payload.as_ref());
+            coefficients[source_count] = coefficient;
+            sources[source_count] = source_payload.as_ref();
             source_count += 1;
         }
-        crate::kernel::xor_scaled_many(&mut payload, &sources[..source_count]);
+        fff::ops::mul_add_gather::<fff::Gf8>(
+            &mut payload,
+            &coefficients[..source_count],
+            &sources[..source_count],
+        );
         self.sources_since_repair = 0;
         Ok(SourceRepairPacket::new(&self.config, endpoint, payload)
             .expect("encoder endpoint and payload follow validated schedule"))

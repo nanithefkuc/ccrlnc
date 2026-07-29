@@ -142,7 +142,8 @@ impl RecoderBasis {
         let mut payload = core::mem::take(&mut self.scratch_payload);
         payload.copy_from_slice(input_payload);
 
-        let mut payload_sources = [(Gf256::ZERO, &[][..]); MAX_DECODING_WINDOW];
+        let mut payload_coefficients = [Gf256::ZERO; MAX_DECODING_WINDOW];
+        let mut payload_sources = [&[][..]; MAX_DECODING_WINDOW];
         let mut payload_source_count = 0;
         let mut search_from = 0;
 
@@ -160,27 +161,30 @@ impl RecoderBasis {
             };
             let factor = coefficients[index];
             let end = index + row.coefficients.len();
-            crate::kernel::xor_scaled_coefficients(
-                &mut coefficients[index..end],
-                factor,
-                &row.coefficients,
-            );
+            for (destination, &source) in coefficients[index..end].iter_mut().zip(&row.coefficients)
+            {
+                *destination += factor.mul(source);
+            }
+            payload_coefficients[payload_source_count] = factor;
             payload_sources[payload_source_count] =
-                (factor, self.payloads.row(self.slot_index(pivot_source)));
+                self.payloads.row(self.slot_index(pivot_source));
             payload_source_count += 1;
             search_from = index + 1;
         };
 
-        crate::kernel::xor_scaled_many(&mut payload, &payload_sources[..payload_source_count]);
+        fff::ops::mul_add_gather::<fff::Gf8>(
+            &mut payload,
+            &payload_coefficients[..payload_source_count],
+            &payload_sources[..payload_source_count],
+        );
 
         let innovation = match pivot_index {
             None if payload.iter().any(|value| *value != 0) => Innovation::Inconsistent,
             None => Innovation::Dependent,
             Some(pivot_index) => {
                 let pivot_source = self.first_source + pivot_index as u64;
-                let inverse = coefficients[pivot_index]
-                    .inverse()
-                    .expect("a selected pivot is nonzero");
+                debug_assert_ne!(coefficients[pivot_index], Gf256::ZERO);
+                let inverse = coefficients[pivot_index].inv();
                 let mut stored = self.row_buffer();
                 if inverse == Gf256::ONE {
                     stored.extend_from_slice(&coefficients[pivot_index..]);
@@ -190,7 +194,7 @@ impl RecoderBasis {
                             .iter()
                             .map(|coefficient| coefficient.mul(inverse)),
                     );
-                    crate::kernel::scale(&mut payload, inverse);
+                    fff::ops::mul_assign::<fff::Gf8>(&mut payload, inverse);
                 }
                 while stored.last() == Some(&Gf256::ZERO) {
                     stored.pop();
@@ -216,7 +220,8 @@ impl RecoderBasis {
     pub(super) fn combine_rows(&self, weights: &[Gf256]) -> Option<(u64, Vec<Gf256>, Vec<u8>)> {
         debug_assert_eq!(weights.len(), self.rank);
         let mut coefficients = vec![Gf256::ZERO; self.width];
-        let mut payload_sources = [(Gf256::ZERO, &[][..]); MAX_DECODING_WINDOW];
+        let mut payload_coefficients = [Gf256::ZERO; MAX_DECODING_WINDOW];
+        let mut payload_sources = [&[][..]; MAX_DECODING_WINDOW];
         let mut payload_source_count = 0;
         let mut weights = weights.iter();
         for (column, pivot_source, row) in self.columns() {
@@ -226,13 +231,14 @@ impl RecoderBasis {
                 continue;
             }
             let end = column + row.coefficients.len();
-            crate::kernel::xor_scaled_coefficients(
-                &mut coefficients[column..end],
-                weight,
-                &row.coefficients,
-            );
+            for (destination, &source) in
+                coefficients[column..end].iter_mut().zip(&row.coefficients)
+            {
+                *destination += weight.mul(source);
+            }
+            payload_coefficients[payload_source_count] = weight;
             payload_sources[payload_source_count] =
-                (weight, self.payloads.row(self.slot_index(pivot_source)));
+                self.payloads.row(self.slot_index(pivot_source));
             payload_source_count += 1;
         }
 
@@ -247,7 +253,11 @@ impl RecoderBasis {
         coefficients.drain(..first);
 
         let mut payload = vec![0; self.symbol_len];
-        crate::kernel::xor_scaled_many(&mut payload, &payload_sources[..payload_source_count]);
+        fff::ops::mul_add_gather::<fff::Gf8>(
+            &mut payload,
+            &payload_coefficients[..payload_source_count],
+            &payload_sources[..payload_source_count],
+        );
         Some((self.first_source + first as u64, coefficients, payload))
     }
 

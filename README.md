@@ -11,22 +11,23 @@ to the caller.
 
 ## Module Layout
 
-- `algebra`: GF(256) arithmetic and Cauchy coefficient allocation.
+- `algebra`: Cauchy coefficient allocation and the `fff` GF(256) element
+  re-export.
 - `protocol`: validated coding configuration, packet equations, and sequence
   unwrapping.
 - `encoder`, `decoder`, and `recoder`: source, receiver, and intermediate-node
   coding state.
 - `error`: operation-specific error types.
 
-The `basis` and `kernel` modules are crate-private. `basis` holds the shared
-forward-echelon window machinery behind `IncrementalDecoder` and `Recoder`;
-`kernel` holds architecture-dispatched payload operations. Root-level
-re-exports provide the main application API.
+The `basis` module is crate-private and holds the shared forward-echelon window
+machinery behind `IncrementalDecoder` and `Recoder`. Payload arithmetic uses
+[`fff`](https://github.com/nanithefkuc/fff) for runtime-dispatched GF(256)
+SIMD kernels. Root-level re-exports provide the main application API.
 
 ## Requirements
 
-- Rust 1.85 or later
-- No runtime dependencies
+- Rust 1.89 or later
+- `fff` 0.1.1, pinned to a Git revision
 
 ## Usage
 
@@ -70,21 +71,9 @@ cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-Generate local coverage with `cargo-llvm-cov`:
-
-```sh
-cargo install cargo-llvm-cov
-cargo llvm-cov --all-targets --lcov --output-path target/lcov.info
-```
-
-The CI quality gate also runs doctests and requires at least 95% line coverage
-across unit and integration tests.
-
-Latest local coverage run: 95.14% line coverage (`cargo-llvm-cov` 0.8.5).
-
 ## Benchmarks
 
-Run the dependency-free benchmark executable in release mode:
+Run the benchmark executable in release mode:
 
 ```sh
 cargo bench --bench performance
@@ -101,23 +90,12 @@ profile, pinned to one core):
 
 | Benchmark | Median ns/item | Items/s |
 | --- | ---: | ---: |
-| Systematic decoder | 235.6 | 4,244,482 |
-| Decoder, 10% loss | 967.2 | 1,033,912 |
-| Encoder steady state | 784.1 | 1,275,347 |
-| Systematic recoder | 46.7 | 21,413,276 |
-| Recoder, 10% loss | 799.9 | 1,250,156 |
-| Recoder, mix and emit | 1,654.1 | 604,564 |
-
-## Publishing
-
-Before a release, run:
-
-```sh
-cargo package
-cargo publish --dry-run
-```
-
-Add the canonical repository URL to the package metadata before publishing.
+| Systematic decoder | 243.6 | 4,104,799 |
+| Decoder, 10% loss | 924.3 | 1,081,894 |
+| Encoder steady state | 676.8 | 1,477,644 |
+| Systematic recoder | 45.6 | 21,923,175 |
+| Recoder, 10% loss | 754.9 | 1,324,685 |
+| Recoder, mix and emit | 1,498.9 | 667,176 |
 
 ## License
 

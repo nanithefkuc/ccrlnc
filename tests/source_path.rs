@@ -99,7 +99,7 @@ fn implicit_repair_vector_and_payload_match_direct_sum() {
     let mut expected = vec![0; config.symbol_len()];
     for (packet, &coefficient) in systematic.iter().zip(&coefficients) {
         for (output, &source) in expected.iter_mut().zip(packet.payload()) {
-            *output ^= coefficient.mul(Gf256::from_byte(source)).to_byte();
+            *output ^= coefficient.mul(Gf256::from_raw(source)).to_raw();
         }
     }
     assert_eq!(repair.payload(), expected);
@@ -123,7 +123,7 @@ fn steady_state_repair_excludes_expired_sources() {
     let mut expected = vec![0; config.symbol_len()];
     for (packet, &coefficient) in systematic[2..].iter().zip(&coefficients) {
         for (output, &source) in expected.iter_mut().zip(packet.payload()) {
-            *output ^= coefficient.mul(Gf256::from_byte(source)).to_byte();
+            *output ^= coefficient.mul(Gf256::from_raw(source)).to_raw();
         }
     }
     assert_eq!(repair.payload(), expected);

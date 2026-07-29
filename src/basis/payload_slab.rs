@@ -1,82 +1,65 @@
-//! Cache-line-aligned strided payload storage shared by basis implementations.
-#![allow(unsafe_code)]
+//! Contiguous payload-row storage shared by basis implementations.
 
 use crate::Gf256;
 
-const CACHE_LINE: usize = 64;
-
-#[repr(align(64))]
-struct CacheLine([u8; CACHE_LINE]);
-
 pub(crate) struct PayloadSlab {
-    storage: Vec<CacheLine>,
-    stride: usize,
-    symbol_len: usize,
+    storage: Vec<u8>,
+    row_count: usize,
+    row_len: usize,
 }
 
 impl PayloadSlab {
-    pub(crate) fn new(row_count: usize, symbol_len: usize) -> Self {
-        let blocks_per_row = symbol_len.div_ceil(CACHE_LINE);
+    pub(crate) fn new(row_count: usize, row_len: usize) -> Self {
+        let storage_len = row_count
+            .checked_mul(row_len)
+            .expect("payload slab geometry overflows");
         Self {
-            storage: (0..row_count * blocks_per_row)
-                .map(|_| CacheLine([0; CACHE_LINE]))
-                .collect(),
-            stride: blocks_per_row * CACHE_LINE,
-            symbol_len,
+            storage: vec![0; storage_len],
+            row_count,
+            row_len,
         }
     }
 
     pub(crate) fn row(&self, slot: usize) -> &[u8] {
-        let start = slot * self.stride;
-        &self.bytes()[start..start + self.symbol_len]
+        let start = slot * self.row_len;
+        &self.storage[start..start + self.row_len]
     }
 
     pub(crate) fn row_mut(&mut self, slot: usize) -> &mut [u8] {
-        let start = slot * self.stride;
-        let symbol_len = self.symbol_len;
-        &mut self.bytes_mut()[start..start + symbol_len]
+        let start = slot * self.row_len;
+        &mut self.storage[start..start + self.row_len]
     }
 
-    pub(crate) fn xor_scaled_rows_from_slot(
-        &mut self,
-        source_slot: usize,
-        destinations: &[(usize, Gf256)],
-    ) {
-        let stride = self.stride;
-        let symbol_len = self.symbol_len;
-        crate::kernel::xor_scaled_many_destinations_in_place(
-            self.bytes_mut(),
-            stride,
-            symbol_len,
-            destinations,
-            source_slot,
+    pub(crate) fn mul_add_rows_from_slot(&mut self, source_slot: usize, coefficients: &[Gf256]) {
+        assert_eq!(
+            coefficients.len(),
+            self.row_count,
+            "one propagation coefficient is required per payload row"
         );
-    }
+        assert!(
+            source_slot < self.row_count,
+            "source row is outside payload storage"
+        );
+        assert_eq!(
+            coefficients[source_slot],
+            Gf256::ZERO,
+            "source row is also a destination"
+        );
 
-    fn bytes(&self) -> &[u8] {
-        // SAFETY: CacheLine consists solely of a 64-byte byte array.
-        unsafe {
-            core::slice::from_raw_parts(
-                self.storage
-                    .first()
-                    .expect("basis storage is nonempty")
-                    .0
-                    .as_ptr(),
-                self.storage.len() * CACHE_LINE,
-            )
-        }
-    }
-
-    fn bytes_mut(&mut self) -> &mut [u8] {
-        // SAFETY: The mutable borrow guarantees exclusive access to the storage.
-        unsafe {
-            let pointer = self
-                .storage
-                .first_mut()
-                .expect("basis storage is nonempty")
-                .0
-                .as_mut_ptr();
-            core::slice::from_raw_parts_mut(pointer, self.storage.len() * CACHE_LINE)
-        }
+        let source_start = source_slot * self.row_len;
+        let (before, source_and_after) = self.storage.split_at_mut(source_start);
+        let (source, after) = source_and_after.split_at_mut(self.row_len);
+        fff::ops::mul_add_scatter::<fff::Gf8>(
+            before,
+            self.row_len,
+            &coefficients[..source_slot],
+            source,
+        );
+        fff::ops::mul_add_scatter::<fff::Gf8>(
+            after,
+            self.row_len,
+            &coefficients[source_slot + 1..],
+            source,
+        );
     }
 }

@@ -414,7 +414,7 @@ mod tests {
             })
         );
 
-        let coefficients = vec![Gf256::ONE, Gf256::ZERO, Gf256::from_byte(2)];
+        let coefficients = vec![Gf256::ONE, Gf256::ZERO, Gf256::from_raw(2)];
         let equation = PacketEquation::new(&config, 4, coefficients.clone(), vec![1; 4]).unwrap();
         assert_eq!(equation.context(), config.context());
         assert_eq!(equation.last_source(), 6);
