@@ -1,6 +1,8 @@
 //! Global coding-vector equations shared by decoders and recoders.
 
-use std::sync::Arc;
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
 
 use crate::{CauchyAllocator, CodingContext, Gf256, PacketError, ValidatedConfig};
 
@@ -22,8 +24,7 @@ impl SystematicPacket {
         Self::from_shared(config, source_sequence, Arc::from(payload))
     }
 
-    /// Construct a systematic packet from a payload already shared with the
-    /// encoder window, avoiding a second copy of the source symbol.
+    /// Construct a systematic packet from a shared payload buffer.
     pub(crate) fn from_shared(
         config: &ValidatedConfig,
         source_sequence: u64,
@@ -100,10 +101,7 @@ impl SourceRepairPacket {
 
     /// Number of represented sources, shortened only at stream startup.
     pub fn span(&self) -> usize {
-        let available = self.endpoint.saturating_add(1);
-        usize::try_from(available)
-            .unwrap_or(usize::MAX)
-            .min(self.context.encoding_window())
+        repair_span(self.context, self.endpoint)
     }
 
     /// First source sequence included by this repair.
@@ -124,17 +122,11 @@ impl SourceRepairPacket {
     ) -> Result<Vec<Gf256>, PacketError> {
         ensure_context(config, self.context)?;
         ensure_context_value(self.context, cauchy.context())?;
-        let repair_serial = self.repair_serial()?;
-        let repair_identifier = cauchy.repair_identifier(repair_serial);
-        let first_source = self.first_source();
-        Ok((0..self.span())
-            .map(|offset| {
-                cauchy.coefficient_with_repair_identifier(
-                    first_source + offset as u64,
-                    repair_identifier,
-                )
-            })
-            .collect())
+        let mut out = vec![Gf256::ZERO; self.span()];
+        let (_, written) =
+            fill_repair_coefficients(config.context(), cauchy, self.endpoint, &mut out)?;
+        debug_assert_eq!(written, out.len());
+        Ok(out)
     }
 
     /// Expand the implicit Cauchy vector into a packet equation.
@@ -159,6 +151,20 @@ pub enum SourcePacket {
     Systematic(SystematicPacket),
     /// A source-generated repair with implicit Cauchy coefficients.
     Repair(SourceRepairPacket),
+}
+
+impl SourcePacket {
+    /// Expand either source packet kind into its global coding equation.
+    pub fn equation(
+        &self,
+        config: &ValidatedConfig,
+        cauchy: &CauchyAllocator,
+    ) -> Result<PacketEquation, PacketError> {
+        match self {
+            Self::Systematic(packet) => packet.equation(config),
+            Self::Repair(packet) => packet.equation(config, cauchy),
+        }
+    }
 }
 
 /// An intermediate-node packet carrying an explicit global coding vector.
@@ -191,20 +197,6 @@ impl RecodedPacket {
     }
 }
 
-impl SourcePacket {
-    /// Expand either source packet kind into its global coding equation.
-    pub fn equation(
-        &self,
-        config: &ValidatedConfig,
-        cauchy: &CauchyAllocator,
-    ) -> Result<PacketEquation, PacketError> {
-        match self {
-            Self::Systematic(packet) => packet.equation(config),
-            Self::Repair(packet) => packet.equation(config, cauchy),
-        }
-    }
-}
-
 /// One finite-support coding equation and its corresponding payload.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PacketEquation {
@@ -224,7 +216,14 @@ fn validate_payload(config: &ValidatedConfig, payload: &[u8]) -> Result<(), Pack
     Ok(())
 }
 
-fn repair_serial(context: CodingContext, endpoint: u64) -> Result<u64, PacketError> {
+pub(crate) fn repair_span(context: CodingContext, endpoint: u64) -> usize {
+    let available = endpoint.saturating_add(1);
+    usize::try_from(available)
+        .unwrap_or(usize::MAX)
+        .min(context.encoding_window())
+}
+
+pub(crate) fn repair_serial(context: CodingContext, endpoint: u64) -> Result<u64, PacketError> {
     let packet_count = endpoint
         .checked_add(1)
         .ok_or(PacketError::SequenceOverflow)?;
@@ -238,6 +237,63 @@ fn repair_serial(context: CodingContext, endpoint: u64) -> Result<u64, PacketErr
     Ok(packet_count / interval - 1)
 }
 
+/// Populate `out` with the deterministic Cauchy coefficients for `endpoint`,
+/// returning `(first_source, span)` without heap allocation.
+pub(crate) fn fill_repair_coefficients(
+    context: CodingContext,
+    cauchy: &CauchyAllocator,
+    endpoint: u64,
+    out: &mut [Gf256],
+) -> Result<(u64, usize), PacketError> {
+    ensure_context_value(context, cauchy.context())?;
+    let serial = repair_serial(context, endpoint)?;
+    let span = repair_span(context, endpoint);
+    debug_assert!(out.len() >= span);
+    let first_source = endpoint + 1 - span as u64;
+    let repair_identifier = cauchy.repair_identifier(serial);
+    for (offset, dst) in out[..span].iter_mut().enumerate() {
+        *dst = cauchy
+            .coefficient_with_repair_identifier(first_source + offset as u64, repair_identifier);
+    }
+    Ok((first_source, span))
+}
+
+/// Validate a borrowed coding vector and payload identically to [`PacketEquation::new`].
+pub(crate) fn validate_raw_equation(
+    config: &ValidatedConfig,
+    first_source: u64,
+    coefficients: &[Gf256],
+    payload: &[u8],
+) -> Result<(), PacketError> {
+    if coefficients.is_empty() {
+        return Err(PacketError::EmptyCoefficients);
+    }
+    if coefficients.len() > config.recoding_window() {
+        return Err(PacketError::SupportTooWide {
+            span: coefficients.len(),
+            maximum: config.recoding_window(),
+        });
+    }
+    if coefficients.iter().all(|value| value.is_zero()) {
+        return Err(PacketError::ZeroCodingVector);
+    }
+    if coefficients.first() == Some(&Gf256::ZERO) || coefficients.last() == Some(&Gf256::ZERO) {
+        return Err(PacketError::ZeroBoundaryCoefficient);
+    }
+    if payload.len() != config.symbol_len() {
+        return Err(PacketError::WrongPayloadLength {
+            expected: config.symbol_len(),
+            actual: payload.len(),
+        });
+    }
+    let span_minus_one =
+        u64::try_from(coefficients.len() - 1).map_err(|_| PacketError::SequenceOverflow)?;
+    first_source
+        .checked_add(span_minus_one)
+        .ok_or(PacketError::SequenceOverflow)?;
+    Ok(())
+}
+
 impl PacketEquation {
     /// Validate and construct a finite-support packet equation.
     pub fn new(
@@ -246,32 +302,7 @@ impl PacketEquation {
         coefficients: Vec<Gf256>,
         payload: Vec<u8>,
     ) -> Result<Self, PacketError> {
-        if coefficients.is_empty() {
-            return Err(PacketError::EmptyCoefficients);
-        }
-        if coefficients.len() > config.recoding_window() {
-            return Err(PacketError::SupportTooWide {
-                span: coefficients.len(),
-                maximum: config.recoding_window(),
-            });
-        }
-        if coefficients.iter().all(|value| *value == Gf256::ZERO) {
-            return Err(PacketError::ZeroCodingVector);
-        }
-        if coefficients.first() == Some(&Gf256::ZERO) || coefficients.last() == Some(&Gf256::ZERO) {
-            return Err(PacketError::ZeroBoundaryCoefficient);
-        }
-        if payload.len() != config.symbol_len() {
-            return Err(PacketError::WrongPayloadLength {
-                expected: config.symbol_len(),
-                actual: payload.len(),
-            });
-        }
-        let span_minus_one =
-            u64::try_from(coefficients.len() - 1).map_err(|_| PacketError::SequenceOverflow)?;
-        first_source
-            .checked_add(span_minus_one)
-            .ok_or(PacketError::SequenceOverflow)?;
+        validate_raw_equation(config, first_source, &coefficients, &payload)?;
         Ok(Self {
             context: config.context(),
             first_source,

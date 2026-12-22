@@ -1,12 +1,17 @@
-//! Dense scalar decoder used as the Phase 2 correctness oracle.
+//! Dense decoder backed by `gfm::dense::Ple`.
 
-use crate::{DecodeError, Gf256, PacketEquation, ValidatedConfig};
+use alloc::vec::Vec;
 
-/// Straightforward dense Gaussian-elimination decoder.
+use gfm::dense::{Matrix, Ple, SolveScratch};
+
+use crate::algebra::Gf8;
+use crate::{DecodeError, PacketEquation, ValidatedConfig};
+
+/// Batch dense Gaussian-elimination decoder.
 ///
-/// This implementation favors clarity over streaming behavior and performance.
-/// It is the differential-test oracle for the incremental decoder introduced in
-/// a later phase.
+/// Useful as a reference oracle for differential testing against
+/// [`IncrementalDecoder`](crate::IncrementalDecoder).
+#[derive(Clone, Copy, Debug, Default)]
 pub struct DenseDecoder;
 
 impl DenseDecoder {
@@ -32,106 +37,82 @@ impl DenseDecoder {
             .checked_add(source_count_u64)
             .ok_or(DecodeError::TargetSequenceOverflow)?;
 
-        let mut rows = Vec::with_capacity(equations.len());
-        for equation in equations {
+        let row_count = equations.len();
+        let symbol_len = config.symbol_len();
+        let mut matrix = if row_count == 0 {
+            None
+        } else {
+            Some(
+                Matrix::<Gf8>::zeros(row_count, source_count)
+                    .expect("validated dense decoder matrix geometry fits in usize"),
+            )
+        };
+        let mut rhs = if row_count == 0 {
+            None
+        } else {
+            Some(
+                Matrix::<Gf8>::zeros(row_count, symbol_len)
+                    .expect("validated dense decoder RHS geometry fits in usize"),
+            )
+        };
+
+        for (row_index, equation) in equations.iter().enumerate() {
             if equation.context() != config.context() {
                 return Err(DecodeError::ContextMismatch {
                     expected: config.context(),
                     actual: equation.context(),
                 });
             }
-            if equation.payload().len() != config.symbol_len() {
+            if equation.payload().len() != symbol_len {
                 return Err(DecodeError::WrongPayloadLength {
-                    expected: config.symbol_len(),
+                    expected: symbol_len,
                     actual: equation.payload().len(),
                 });
             }
-            let mut coefficients = vec![Gf256::ZERO; source_count];
+            let a = matrix
+                .as_mut()
+                .expect("non-empty equations allocate matrix");
+            let b = rhs.as_mut().expect("non-empty equations allocate RHS");
             for (offset, &coefficient) in equation.coefficients().iter().enumerate() {
-                if coefficient == Gf256::ZERO {
+                if coefficient.is_zero() {
                     continue;
                 }
                 let source_sequence = equation.first_source() + offset as u64;
                 if source_sequence < first_source || source_sequence >= target_end {
                     return Err(DecodeError::NonzeroOutsideTarget { source_sequence });
                 }
-                coefficients[(source_sequence - first_source) as usize] = coefficient;
+                a.set(
+                    row_index,
+                    (source_sequence - first_source) as usize,
+                    coefficient.inner(),
+                );
             }
-            rows.push(DenseRow {
-                coefficients,
-                payload: equation.payload().to_vec(),
-            });
+            b.row_mut(row_index).copy_from_slice(equation.payload());
         }
 
-        let mut rank = 0;
-        for column in 0..source_count {
-            let Some(pivot) =
-                (rank..rows.len()).find(|&row| rows[row].coefficients[column] != Gf256::ZERO)
-            else {
-                continue;
-            };
-            rows.swap(rank, pivot);
-
-            debug_assert_ne!(rows[rank].coefficients[column], Gf256::ZERO);
-            let inverse = rows[rank].coefficients[column].inv();
-            scale_row(&mut rows[rank], inverse);
-
-            let pivot_coefficients = rows[rank].coefficients.clone();
-            let pivot_payload = rows[rank].payload.clone();
-            for (row_index, row) in rows.iter_mut().enumerate() {
-                if row_index == rank {
-                    continue;
-                }
-                let factor = row.coefficients[column];
-                if factor != Gf256::ZERO {
-                    xor_scaled_row(row, factor, &pivot_coefficients, &pivot_payload);
-                }
-            }
-            rank += 1;
-        }
-
-        for row in &rows[rank..] {
-            if row.coefficients.iter().all(|value| *value == Gf256::ZERO)
-                && row.payload.iter().any(|value| *value != 0)
-            {
-                return Err(DecodeError::InconsistentEquation);
-            }
-        }
-        if rank != source_count {
+        let (Some(a), Some(b)) = (matrix, rhs) else {
             return Err(DecodeError::InsufficientRank {
-                rank,
+                rank: 0,
+                required: source_count,
+            });
+        };
+
+        let ple = Ple::decompose(a);
+        let mut solution = Matrix::<Gf8>::zeros(source_count, symbol_len)
+            .expect("validated dense decoder solution geometry fits in usize");
+        let mut scratch = SolveScratch::new();
+        // Preserve error precedence: report inconsistency even when rank-deficient.
+        if ple.solve_into(&b, &mut solution, &mut scratch).is_err() {
+            return Err(DecodeError::InconsistentEquation);
+        }
+        if ple.rank() != source_count {
+            return Err(DecodeError::InsufficientRank {
+                rank: ple.rank(),
                 required: source_count,
             });
         }
-
-        Ok(rows
-            .into_iter()
-            .take(source_count)
-            .map(|row| row.payload)
+        Ok((0..source_count)
+            .map(|row| solution.row(row).to_vec())
             .collect())
     }
-}
-
-struct DenseRow {
-    coefficients: Vec<Gf256>,
-    payload: Vec<u8>,
-}
-
-fn scale_row(row: &mut DenseRow, scale: Gf256) {
-    for coefficient in &mut row.coefficients {
-        *coefficient *= scale;
-    }
-    fff::ops::mul_assign::<fff::Gf8>(&mut row.payload, scale);
-}
-
-fn xor_scaled_row(
-    destination: &mut DenseRow,
-    scale: Gf256,
-    source_coefficients: &[Gf256],
-    source_payload: &[u8],
-) {
-    for (destination, &source) in destination.coefficients.iter_mut().zip(source_coefficients) {
-        *destination += scale.mul(source);
-    }
-    fff::ops::mul_add::<fff::Gf8>(&mut destination.payload, scale, source_payload);
 }

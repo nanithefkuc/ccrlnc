@@ -3,28 +3,55 @@ name = "ccrlnc"
 description = "Cauchy-Caterpillar random linear network coding"
 version = "0.2.0"
 edition = "2024"
-rust-version = "1.89"
-license = "MIT OR Apache-2.0"
+rust-version = "1.93"
+license = "MIT"
+repository = "https://github.com/nanithefkuc/ccrlnc"
 readme = "README.md"
 keywords = ["network-coding", "erasure-coding", "gf256", "fec"]
-categories = ["algorithms", "encoding", "network-programming"]
+categories = ["algorithms", "encoding", "network-programming", "no-std"]
 include = [
-    "/Cargo.toml",
-    "/README.md",
-    "/LICENSE-APACHE",
-    "/LICENSE-MIT",
     "/src/**",
     "/tests/**",
     "/benches/**",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
 ]
 
-[dependencies]
-fff = { git = "https://github.com/nanithefkuc/fff.git", rev = "d138202bc251cab007567d3b463dacea39c4feea" }
+[features]
+default = ["std", "simd"]
+std = ["fgf/std", "gfm/std"]
+simd = ["std", "fgf/simd", "gfm/simd"]
+simd512 = ["simd", "fgf/simd512", "gfm/simd512"]
 
+[dependencies]
+fgf = { version = "4.5.0", default-features = false, features = ["alloc"] }
+gfm = { version = "2.3.0", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+wchannel = { git = "https://github.com/nanithefkuc/wchannel", tag = "v0.2.1" }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 
 [[bench]]
-name = "performance"
+name = "codec"
 harness = false
 
-[lints.rust]
-unsafe_code = "warn"
+[profile.bench]
+lto = "thin"
+codegen-units = 1
+
+[profile.test]
+opt-level = 1
+lto = "off"
+debug = "line-tables-only"
+
+[profile.profiling]
+inherits = "release"
+debug = "full"
+strip = "none"
+
+[package.metadata.docs.rs]
+features = ["simd512"]
+rustdoc-args = ["--cfg", "docsrs"]
