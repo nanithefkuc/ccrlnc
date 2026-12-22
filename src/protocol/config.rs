@@ -5,7 +5,7 @@ use crate::error::ConfigError;
 /// Number of elements in GF(256).
 pub const FIELD_SIZE: usize = 256;
 
-/// Conservative v0.1 decoding-window limit.
+/// Conservative maximum decoding-window width.
 pub const MAX_DECODING_WINDOW: usize = 128;
 
 /// Algebraic and protocol parameters that identify one coding context.

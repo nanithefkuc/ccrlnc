@@ -4,6 +4,11 @@
 //! repairs use deterministic Cauchy coefficients, while the global coding
 //! vector representation also supports arbitrary intermediate-node recoding.
 //!
+//! Field arithmetic and SIMD byte-buffer kernels are provided internally by
+//! `fgf` over the AES/Rijndael field (`0x11B`, generator `0x03`), and
+//! incremental and dense elimination are provided internally by `gfm`. Neither
+//! dependency is exposed in the public API.
+//!
 //! # Example
 //!
 //! Encode a source symbol and deliver its systematic packet to an incremental
@@ -32,25 +37,34 @@
 //! # }
 //! ```
 
-pub mod algebra;
+#![cfg_attr(all(doctest, feature = "std"), doc = include_str!("../README.md"))]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+#![warn(missing_debug_implementations)]
+
+extern crate alloc;
+
+mod algebra;
 mod basis;
-pub mod decoder;
-pub mod encoder;
-pub mod error;
-pub mod protocol;
-pub mod recoder;
+mod decoder;
+mod encoder;
+mod error;
+mod protocol;
+mod recoder;
 
 pub use algebra::{CauchyAllocator, Gf256};
 pub use basis::Innovation;
-pub use decoder::{DecoderEvent, DecoderStatus, DecoderUpdate, DenseDecoder, IncrementalDecoder};
+pub use decoder::{
+    DecoderEvent, DecoderEventRef, DecoderStatus, DecoderUpdate, DenseDecoder, IncrementalDecoder,
+};
 pub use encoder::SourceEncoder;
 pub use error::{
     BasisError, ConfigError, DecodeError, DecoderError, EncodeError, PacketError, RecodeError,
     SequenceError,
 };
-pub use protocol::config::{FIELD_SIZE, MAX_DECODING_WINDOW};
 pub use protocol::{
-    CodingContext, Config, PacketEquation, RecodedPacket, SequenceUnwrapper, SourcePacket,
-    SourceRepairPacket, SystematicPacket, ValidatedConfig,
+    CodingContext, Config, FIELD_SIZE, MAX_DECODING_WINDOW, PacketEquation, RecodedPacket,
+    SequenceUnwrapper, SourcePacket, SourceRepairPacket, SystematicPacket, ValidatedConfig,
 };
 pub use recoder::{Recoder, RecoderUpdate};

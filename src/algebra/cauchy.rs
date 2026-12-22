@@ -80,7 +80,7 @@ impl CauchyAllocator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Config, protocol::config::FIELD_SIZE};
+    use crate::{Config, FIELD_SIZE};
 
     #[test]
     fn pools_cover_field_without_overlap() {

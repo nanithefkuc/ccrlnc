@@ -1,33 +1,55 @@
+> [!WARNING]
+> This library was made with the help of AI. While the library has tests
+> to check for regressions, things may break. Audit the code yourself, or
+> with your own agent before using.
+
 # CCRLNC
 
-CCRLNC is a Rust library implementing Cauchy-Caterpillar random linear network
-coding: a systematic, finite sliding-window code over GF(256). It emits source
-packets unchanged, generates deterministic Cauchy-coded repairs, incrementally
-decodes received equations, and supports recoding at intermediate nodes.
+CCRLNC is a `no_std` (`alloc`) Rust library implementing Cauchy-Caterpillar
+random linear network coding: a systematic, finite sliding-window code over
+GF(256). It emits source packets unchanged, generates deterministic
+Cauchy-coded repairs, incrementally decodes received equations, and supports
+recoding at intermediate nodes.
 
-The crate is intended for applications that need bounded-memory, packet-level
-erasure recovery or network coding. Packet serialization and transport are left
-to the caller.
+Field arithmetic and SIMD byte-buffer kernels come internally from `fgf` over
+the AES/Rijndael polynomial (`0x11B`, generator `0x03`). Incremental echelon
+elimination and dense batch solves come internally from `gfm`. Library code
+enforces `#![forbid(unsafe_code)]`, and neither `fgf` nor `gfm` types appear in
+the public API.
 
-## Module Layout
+Packet serialization and transport are left to the caller.
 
-- `algebra`: Cauchy coefficient allocation and the `fff` GF(256) element
-  re-export.
-- `protocol`: validated coding configuration, packet equations, and sequence
-  unwrapping.
-- `encoder`, `decoder`, and `recoder`: source, receiver, and intermediate-node
-  coding state.
-- `error`: operation-specific error types.
+> FEC provides erasure protection only. It does not authenticate data: a
+> corrupted or malicious packet contaminates recovered symbols. Verify
+> integrity out of band.
 
-The `basis` module is crate-private and holds the shared forward-echelon window
-machinery behind `IncrementalDecoder` and `Recoder`. Payload arithmetic uses
-[`fff`](https://github.com/nanithefkuc/fff) for runtime-dispatched GF(256)
-SIMD kernels. Root-level re-exports provide the main application API.
+## API Surface
+
+Every stable public item has one canonical path at the crate root `ccrlnc::*`:
+
+- **Algebra:** `Gf256` (opaque AES/Rijndael GF(256) element), `CauchyAllocator`.
+- **Protocol:** `FIELD_SIZE`, `MAX_DECODING_WINDOW`, `Config`,
+  `ValidatedConfig`, `CodingContext`, `SequenceUnwrapper`, `SystematicPacket`,
+  `SourceRepairPacket`, `SourcePacket`, `RecodedPacket`, `PacketEquation`.
+- **Coding state:** `SourceEncoder`, `IncrementalDecoder`, `DenseDecoder`,
+  `Recoder`, `Innovation`, `DecoderEvent`, `DecoderEventRef`, `DecoderStatus`,
+  `DecoderUpdate`, `RecoderUpdate`.
+- **Errors:** `ConfigError`, `PacketError`, `EncodeError`, `DecodeError`,
+  `BasisError`, `DecoderError`, `RecodeError`, `SequenceError` (all
+  `#[non_exhaustive]`, implementing `core::error::Error`).
 
 ## Requirements
 
-- Rust 1.89 or later
-- `fff` 0.1.1, pinned to a Git revision
+- Rust 1.93 or later (edition 2024)
+- Runtime dependencies: `fgf` `4.5` and `gfm` `2.3` (`alloc`-capable; `std`
+  and `simd` are enabled by default)
+
+## Features
+
+- `default = ["std", "simd"]`
+- `std` — enables `std` support in `fgf` and `gfm`.
+- `simd` — implies `std`; enables runtime-dispatched SIMD kernels.
+- `simd512` — implies `simd`; enables opt-in AVX-512 kernels on capable hosts.
 
 ## Usage
 
@@ -54,49 +76,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`Config::validate` establishes the window, sequence-space, and GF(256)
-capacity invariants before it can be passed to an encoder, decoder, or recoder.
-`SourceEncoder` requires a repair to be generated whenever `repair_due()` is
-true. Feed received `SystematicPacket`, `SourceRepairPacket`, or
-`RecodedPacket` values into `IncrementalDecoder`; each update reports decoded
-or irrecoverably lost source symbols in sequence order.
+For zero-allocation steady-state operation, use the borrowed/raw methods:
+
+- `SourceEncoder::push_source_raw` and `SourceEncoder::generate_repair_into`
+- `IncrementalDecoder::push_*_with` and `IncrementalDecoder::push_*_raw_with`
+  (delivering borrowed `DecoderEventRef<'_>` events)
+- `Recoder::push_*_raw` and `Recoder::recode_into`
+
+Steady-state zero allocation is verified with a counting `GlobalAlloc` in
+`tests/zero_alloc.rs`.
+
+## Benchmarks
+
+See [BENCHMARKS.md](BENCHMARKS.md) for measured native performance, paired
+migration comparisons, and competitor status.
 
 ## Build And Verify
 
 ```sh
-cargo build --release
-cargo test
-cargo test --doc
-cargo fmt --check
-cargo clippy --all-targets --all-features -- -D warnings
+just doctor
+just test
+just validate
 ```
-
-## Benchmarks
-
-Run the benchmark executable in release mode:
-
-```sh
-cargo bench --bench performance
-```
-
-It writes CSV measurements for systematic decoding, 10%-loss decoding,
-steady-state source encoding, and the three recoder paths. Each result is the
-median of seven samples, with 32 repetitions per sample. Timings depend on the
-target CPU, compiler, and build settings; record those details alongside
-benchmark output when comparing revisions.
-
-Measured baseline (Intel Core Ultra 7 258V, Rust 1.93.0, Linux, release
-profile, pinned to one core):
-
-| Benchmark | Median ns/item | Items/s |
-| --- | ---: | ---: |
-| Systematic decoder | 243.6 | 4,104,799 |
-| Decoder, 10% loss | 924.3 | 1,081,894 |
-| Encoder steady state | 676.8 | 1,477,644 |
-| Systematic recoder | 45.6 | 21,923,175 |
-| Recoder, 10% loss | 754.9 | 1,324,685 |
-| Recoder, mix and emit | 1,498.9 | 667,176 |
 
 ## License
 
-MIT.
+MIT. See [LICENSE](LICENSE).

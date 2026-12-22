@@ -1,0 +1,821 @@
+pub mod ccrlnc
+#[non_exhaustive] pub enum ccrlnc::BasisError
+pub ccrlnc::BasisError::NonzeroOutsideWindow
+pub ccrlnc::BasisError::NonzeroOutsideWindow::source_sequence: u64
+pub ccrlnc::BasisError::WindowSequenceOverflow
+pub ccrlnc::BasisError::WrongPayloadLength
+pub ccrlnc::BasisError::WrongPayloadLength::actual: usize
+pub ccrlnc::BasisError::WrongPayloadLength::expected: usize
+impl core::clone::Clone for ccrlnc::BasisError
+pub fn ccrlnc::BasisError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::BasisError
+pub fn ccrlnc::BasisError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::BasisError
+pub fn ccrlnc::BasisError::eq(&self, &Self) -> bool
+impl core::convert::From<ccrlnc::BasisError> for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::from(ccrlnc::BasisError) -> Self
+impl core::convert::From<ccrlnc::BasisError> for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::from(ccrlnc::BasisError) -> Self
+impl core::error::Error for ccrlnc::BasisError
+impl core::fmt::Debug for ccrlnc::BasisError
+pub fn ccrlnc::BasisError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::BasisError
+pub fn ccrlnc::BasisError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::BasisError
+impl core::marker::Freeze for ccrlnc::BasisError
+impl core::marker::Send for ccrlnc::BasisError
+impl core::marker::Sync for ccrlnc::BasisError
+impl core::marker::Unpin for ccrlnc::BasisError
+impl core::marker::UnsafeUnpin for ccrlnc::BasisError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::BasisError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::BasisError
+#[non_exhaustive] pub enum ccrlnc::ConfigError
+pub ccrlnc::ConfigError::ArithmeticOverflow
+pub ccrlnc::ConfigError::CauchyIdentifierCapacity
+pub ccrlnc::ConfigError::CauchyIdentifierCapacity::available_repairs: usize
+pub ccrlnc::ConfigError::CauchyIdentifierCapacity::required_repairs: usize
+pub ccrlnc::ConfigError::DecodingWindowTooLarge
+pub ccrlnc::ConfigError::DecodingWindowTooLarge::decoding: usize
+pub ccrlnc::ConfigError::DecodingWindowTooLarge::maximum: usize
+pub ccrlnc::ConfigError::DecodingWindowTooSmall
+pub ccrlnc::ConfigError::DecodingWindowTooSmall::decoding: usize
+pub ccrlnc::ConfigError::DecodingWindowTooSmall::encoding: usize
+pub ccrlnc::ConfigError::InvalidSequenceBits
+pub ccrlnc::ConfigError::InvalidSequenceBits::bits: u8
+pub ccrlnc::ConfigError::RecodingWindowTooLarge
+pub ccrlnc::ConfigError::RecodingWindowTooLarge::decoding: usize
+pub ccrlnc::ConfigError::RecodingWindowTooLarge::recoding: usize
+pub ccrlnc::ConfigError::RecodingWindowTooSmall
+pub ccrlnc::ConfigError::RecodingWindowTooSmall::encoding: usize
+pub ccrlnc::ConfigError::RecodingWindowTooSmall::recoding: usize
+pub ccrlnc::ConfigError::SequenceSpaceTooSmall
+pub ccrlnc::ConfigError::SequenceSpaceTooSmall::required: u128
+pub ccrlnc::ConfigError::SequenceSpaceTooSmall::space: u128
+pub ccrlnc::ConfigError::SourcePacketsPerRepairTooLarge
+pub ccrlnc::ConfigError::SourcePacketsPerRepairTooLarge::encoding: usize
+pub ccrlnc::ConfigError::SourcePacketsPerRepairTooLarge::interval: usize
+pub ccrlnc::ConfigError::ZeroEncodingWindow
+pub ccrlnc::ConfigError::ZeroSourcePacketsPerRepair
+pub ccrlnc::ConfigError::ZeroSymbolLength
+impl core::clone::Clone for ccrlnc::ConfigError
+pub fn ccrlnc::ConfigError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::ConfigError
+pub fn ccrlnc::ConfigError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::ConfigError
+pub fn ccrlnc::ConfigError::eq(&self, &Self) -> bool
+impl core::error::Error for ccrlnc::ConfigError
+impl core::fmt::Debug for ccrlnc::ConfigError
+pub fn ccrlnc::ConfigError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::ConfigError
+pub fn ccrlnc::ConfigError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::ConfigError
+impl core::marker::Freeze for ccrlnc::ConfigError
+impl core::marker::Send for ccrlnc::ConfigError
+impl core::marker::Sync for ccrlnc::ConfigError
+impl core::marker::Unpin for ccrlnc::ConfigError
+impl core::marker::UnsafeUnpin for ccrlnc::ConfigError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::ConfigError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::ConfigError
+#[non_exhaustive] pub enum ccrlnc::DecodeError
+pub ccrlnc::DecodeError::ContextMismatch
+pub ccrlnc::DecodeError::ContextMismatch::actual: ccrlnc::CodingContext
+pub ccrlnc::DecodeError::ContextMismatch::expected: ccrlnc::CodingContext
+pub ccrlnc::DecodeError::InconsistentEquation
+pub ccrlnc::DecodeError::InsufficientRank
+pub ccrlnc::DecodeError::InsufficientRank::rank: usize
+pub ccrlnc::DecodeError::InsufficientRank::required: usize
+pub ccrlnc::DecodeError::NonzeroOutsideTarget
+pub ccrlnc::DecodeError::NonzeroOutsideTarget::source_sequence: u64
+pub ccrlnc::DecodeError::TargetSequenceOverflow
+pub ccrlnc::DecodeError::TooManySources
+pub ccrlnc::DecodeError::TooManySources::count: usize
+pub ccrlnc::DecodeError::TooManySources::maximum: usize
+pub ccrlnc::DecodeError::WrongPayloadLength
+pub ccrlnc::DecodeError::WrongPayloadLength::actual: usize
+pub ccrlnc::DecodeError::WrongPayloadLength::expected: usize
+pub ccrlnc::DecodeError::ZeroSourceCount
+impl core::clone::Clone for ccrlnc::DecodeError
+pub fn ccrlnc::DecodeError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::DecodeError
+pub fn ccrlnc::DecodeError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::DecodeError
+pub fn ccrlnc::DecodeError::eq(&self, &Self) -> bool
+impl core::error::Error for ccrlnc::DecodeError
+impl core::fmt::Debug for ccrlnc::DecodeError
+pub fn ccrlnc::DecodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::DecodeError
+pub fn ccrlnc::DecodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::DecodeError
+impl core::marker::Freeze for ccrlnc::DecodeError
+impl core::marker::Send for ccrlnc::DecodeError
+impl core::marker::Sync for ccrlnc::DecodeError
+impl core::marker::Unpin for ccrlnc::DecodeError
+impl core::marker::UnsafeUnpin for ccrlnc::DecodeError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::DecodeError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::DecodeError
+#[non_exhaustive] pub enum ccrlnc::DecoderError
+pub ccrlnc::DecoderError::Basis(ccrlnc::BasisError)
+pub ccrlnc::DecoderError::Packet(ccrlnc::PacketError)
+impl core::clone::Clone for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::eq(&self, &Self) -> bool
+impl core::convert::From<ccrlnc::BasisError> for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::from(ccrlnc::BasisError) -> Self
+impl core::convert::From<ccrlnc::PacketError> for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::from(ccrlnc::PacketError) -> Self
+impl core::error::Error for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::DecoderError
+impl core::marker::Freeze for ccrlnc::DecoderError
+impl core::marker::Send for ccrlnc::DecoderError
+impl core::marker::Sync for ccrlnc::DecoderError
+impl core::marker::Unpin for ccrlnc::DecoderError
+impl core::marker::UnsafeUnpin for ccrlnc::DecoderError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::DecoderError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::DecoderError
+pub enum ccrlnc::DecoderEvent
+pub ccrlnc::DecoderEvent::Decoded
+pub ccrlnc::DecoderEvent::Decoded::payload: alloc::vec::Vec<u8>
+pub ccrlnc::DecoderEvent::Decoded::source_sequence: u64
+pub ccrlnc::DecoderEvent::Lost
+pub ccrlnc::DecoderEvent::Lost::source_sequence: u64
+pub ccrlnc::DecoderEvent::LostRange
+pub ccrlnc::DecoderEvent::LostRange::end_source: u64
+pub ccrlnc::DecoderEvent::LostRange::first_source: u64
+impl core::clone::Clone for ccrlnc::DecoderEvent
+pub fn ccrlnc::DecoderEvent::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::DecoderEvent
+pub fn ccrlnc::DecoderEvent::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::DecoderEvent
+pub fn ccrlnc::DecoderEvent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::DecoderEvent
+pub fn ccrlnc::DecoderEvent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::DecoderEvent
+impl core::marker::Freeze for ccrlnc::DecoderEvent
+impl core::marker::Send for ccrlnc::DecoderEvent
+impl core::marker::Sync for ccrlnc::DecoderEvent
+impl core::marker::Unpin for ccrlnc::DecoderEvent
+impl core::marker::UnsafeUnpin for ccrlnc::DecoderEvent
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::DecoderEvent
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::DecoderEvent
+pub enum ccrlnc::DecoderEventRef<'a>
+pub ccrlnc::DecoderEventRef::Decoded
+pub ccrlnc::DecoderEventRef::Decoded::payload: &'a [u8]
+pub ccrlnc::DecoderEventRef::Decoded::source_sequence: u64
+pub ccrlnc::DecoderEventRef::Lost
+pub ccrlnc::DecoderEventRef::Lost::source_sequence: u64
+pub ccrlnc::DecoderEventRef::LostRange
+pub ccrlnc::DecoderEventRef::LostRange::end_source: u64
+pub ccrlnc::DecoderEventRef::LostRange::first_source: u64
+impl<'a> core::clone::Clone for ccrlnc::DecoderEventRef<'a>
+pub fn ccrlnc::DecoderEventRef<'a>::clone(&self) -> Self
+impl<'a> core::clone::TrivialClone for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::cmp::Eq for ccrlnc::DecoderEventRef<'a>
+pub fn ccrlnc::DecoderEventRef<'a>::assert_fields_are_eq(&self)
+impl<'a> core::cmp::PartialEq for ccrlnc::DecoderEventRef<'a>
+pub fn ccrlnc::DecoderEventRef<'a>::eq(&self, &Self) -> bool
+impl<'a> core::fmt::Debug for ccrlnc::DecoderEventRef<'a>
+pub fn ccrlnc::DecoderEventRef<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::marker::StructuralPartialEq for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::marker::Freeze for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::marker::Send for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::marker::Sync for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::marker::Unpin for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::marker::UnsafeUnpin for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for ccrlnc::DecoderEventRef<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for ccrlnc::DecoderEventRef<'a>
+#[non_exhaustive] pub enum ccrlnc::EncodeError
+pub ccrlnc::EncodeError::RepairNotDue
+pub ccrlnc::EncodeError::RepairPending
+pub ccrlnc::EncodeError::RepairPending::endpoint: u64
+pub ccrlnc::EncodeError::SequenceExhausted
+pub ccrlnc::EncodeError::WrongPayloadLength
+pub ccrlnc::EncodeError::WrongPayloadLength::actual: usize
+pub ccrlnc::EncodeError::WrongPayloadLength::expected: usize
+impl core::clone::Clone for ccrlnc::EncodeError
+pub fn ccrlnc::EncodeError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::EncodeError
+pub fn ccrlnc::EncodeError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::EncodeError
+pub fn ccrlnc::EncodeError::eq(&self, &Self) -> bool
+impl core::error::Error for ccrlnc::EncodeError
+impl core::fmt::Debug for ccrlnc::EncodeError
+pub fn ccrlnc::EncodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::EncodeError
+pub fn ccrlnc::EncodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::EncodeError
+impl core::marker::Freeze for ccrlnc::EncodeError
+impl core::marker::Send for ccrlnc::EncodeError
+impl core::marker::Sync for ccrlnc::EncodeError
+impl core::marker::Unpin for ccrlnc::EncodeError
+impl core::marker::UnsafeUnpin for ccrlnc::EncodeError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::EncodeError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::EncodeError
+pub enum ccrlnc::Innovation
+pub ccrlnc::Innovation::Dependent
+pub ccrlnc::Innovation::Inconsistent
+pub ccrlnc::Innovation::Innovative
+pub ccrlnc::Innovation::Innovative::pivot_source: u64
+impl core::clone::Clone for ccrlnc::Innovation
+pub fn ccrlnc::Innovation::clone(&self) -> Self
+impl core::clone::TrivialClone for ccrlnc::Innovation
+impl core::cmp::Eq for ccrlnc::Innovation
+pub fn ccrlnc::Innovation::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::Innovation
+pub fn ccrlnc::Innovation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::Innovation
+pub fn ccrlnc::Innovation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ccrlnc::Innovation
+impl core::marker::StructuralPartialEq for ccrlnc::Innovation
+impl core::marker::Freeze for ccrlnc::Innovation
+impl core::marker::Send for ccrlnc::Innovation
+impl core::marker::Sync for ccrlnc::Innovation
+impl core::marker::Unpin for ccrlnc::Innovation
+impl core::marker::UnsafeUnpin for ccrlnc::Innovation
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::Innovation
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::Innovation
+#[non_exhaustive] pub enum ccrlnc::PacketError
+pub ccrlnc::PacketError::ContextMismatch
+pub ccrlnc::PacketError::ContextMismatch::actual: ccrlnc::CodingContext
+pub ccrlnc::PacketError::ContextMismatch::expected: ccrlnc::CodingContext
+pub ccrlnc::PacketError::EmptyCoefficients
+pub ccrlnc::PacketError::InvalidRepairEndpoint
+pub ccrlnc::PacketError::InvalidRepairEndpoint::endpoint: u64
+pub ccrlnc::PacketError::InvalidRepairEndpoint::source_packets_per_repair: usize
+pub ccrlnc::PacketError::SequenceOverflow
+pub ccrlnc::PacketError::SupportTooWide
+pub ccrlnc::PacketError::SupportTooWide::maximum: usize
+pub ccrlnc::PacketError::SupportTooWide::span: usize
+pub ccrlnc::PacketError::WrongPayloadLength
+pub ccrlnc::PacketError::WrongPayloadLength::actual: usize
+pub ccrlnc::PacketError::WrongPayloadLength::expected: usize
+pub ccrlnc::PacketError::ZeroBoundaryCoefficient
+pub ccrlnc::PacketError::ZeroCodingVector
+impl core::clone::Clone for ccrlnc::PacketError
+pub fn ccrlnc::PacketError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::PacketError
+pub fn ccrlnc::PacketError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::PacketError
+pub fn ccrlnc::PacketError::eq(&self, &Self) -> bool
+impl core::convert::From<ccrlnc::PacketError> for ccrlnc::DecoderError
+pub fn ccrlnc::DecoderError::from(ccrlnc::PacketError) -> Self
+impl core::convert::From<ccrlnc::PacketError> for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::from(ccrlnc::PacketError) -> Self
+impl core::error::Error for ccrlnc::PacketError
+impl core::fmt::Debug for ccrlnc::PacketError
+pub fn ccrlnc::PacketError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::PacketError
+pub fn ccrlnc::PacketError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::PacketError
+impl core::marker::Freeze for ccrlnc::PacketError
+impl core::marker::Send for ccrlnc::PacketError
+impl core::marker::Sync for ccrlnc::PacketError
+impl core::marker::Unpin for ccrlnc::PacketError
+impl core::marker::UnsafeUnpin for ccrlnc::PacketError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::PacketError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::PacketError
+#[non_exhaustive] pub enum ccrlnc::RecodeError
+pub ccrlnc::RecodeError::Basis(ccrlnc::BasisError)
+pub ccrlnc::RecodeError::Packet(ccrlnc::PacketError)
+pub ccrlnc::RecodeError::WrongCoefficientCount
+pub ccrlnc::RecodeError::WrongCoefficientCount::actual: usize
+pub ccrlnc::RecodeError::WrongCoefficientCount::expected: usize
+pub ccrlnc::RecodeError::ZeroCombination
+impl core::clone::Clone for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::eq(&self, &Self) -> bool
+impl core::convert::From<ccrlnc::BasisError> for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::from(ccrlnc::BasisError) -> Self
+impl core::convert::From<ccrlnc::PacketError> for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::from(ccrlnc::PacketError) -> Self
+impl core::error::Error for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::RecodeError
+pub fn ccrlnc::RecodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::RecodeError
+impl core::marker::Freeze for ccrlnc::RecodeError
+impl core::marker::Send for ccrlnc::RecodeError
+impl core::marker::Sync for ccrlnc::RecodeError
+impl core::marker::Unpin for ccrlnc::RecodeError
+impl core::marker::UnsafeUnpin for ccrlnc::RecodeError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::RecodeError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::RecodeError
+#[non_exhaustive] pub enum ccrlnc::SequenceError
+pub ccrlnc::SequenceError::TooOld
+pub ccrlnc::SequenceError::TooOld::candidate: u64
+pub ccrlnc::SequenceError::TooOld::latest: u64
+pub ccrlnc::SequenceError::TooOld::maximum_reordering: u64
+pub ccrlnc::SequenceError::WireValueOutOfRange
+pub ccrlnc::SequenceError::WireValueOutOfRange::bits: u8
+pub ccrlnc::SequenceError::WireValueOutOfRange::value: u64
+impl core::clone::Clone for ccrlnc::SequenceError
+pub fn ccrlnc::SequenceError::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::SequenceError
+pub fn ccrlnc::SequenceError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::SequenceError
+pub fn ccrlnc::SequenceError::eq(&self, &Self) -> bool
+impl core::error::Error for ccrlnc::SequenceError
+impl core::fmt::Debug for ccrlnc::SequenceError
+pub fn ccrlnc::SequenceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::SequenceError
+pub fn ccrlnc::SequenceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::SequenceError
+impl core::marker::Freeze for ccrlnc::SequenceError
+impl core::marker::Send for ccrlnc::SequenceError
+impl core::marker::Sync for ccrlnc::SequenceError
+impl core::marker::Unpin for ccrlnc::SequenceError
+impl core::marker::UnsafeUnpin for ccrlnc::SequenceError
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::SequenceError
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::SequenceError
+pub enum ccrlnc::SourcePacket
+pub ccrlnc::SourcePacket::Repair(ccrlnc::SourceRepairPacket)
+pub ccrlnc::SourcePacket::Systematic(ccrlnc::SystematicPacket)
+impl ccrlnc::SourcePacket
+pub fn ccrlnc::SourcePacket::equation(&self, &ccrlnc::ValidatedConfig, &ccrlnc::CauchyAllocator) -> core::result::Result<ccrlnc::PacketEquation, ccrlnc::PacketError>
+impl core::clone::Clone for ccrlnc::SourcePacket
+pub fn ccrlnc::SourcePacket::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::SourcePacket
+pub fn ccrlnc::SourcePacket::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::SourcePacket
+pub fn ccrlnc::SourcePacket::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::SourcePacket
+pub fn ccrlnc::SourcePacket::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::SourcePacket
+impl core::marker::Freeze for ccrlnc::SourcePacket
+impl core::marker::Send for ccrlnc::SourcePacket
+impl core::marker::Sync for ccrlnc::SourcePacket
+impl core::marker::Unpin for ccrlnc::SourcePacket
+impl core::marker::UnsafeUnpin for ccrlnc::SourcePacket
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::SourcePacket
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::SourcePacket
+pub struct ccrlnc::CauchyAllocator
+impl ccrlnc::CauchyAllocator
+pub fn ccrlnc::CauchyAllocator::coefficient(&self, u64, u64) -> ccrlnc::Gf256
+pub fn ccrlnc::CauchyAllocator::coefficient_with_repair_identifier(&self, u64, ccrlnc::Gf256) -> ccrlnc::Gf256
+pub const fn ccrlnc::CauchyAllocator::context(&self) -> ccrlnc::CodingContext
+pub const fn ccrlnc::CauchyAllocator::new(&ccrlnc::ValidatedConfig) -> Self
+pub fn ccrlnc::CauchyAllocator::repair_identifier(&self, u64) -> ccrlnc::Gf256
+pub const fn ccrlnc::CauchyAllocator::repair_identifier_count(&self) -> usize
+pub fn ccrlnc::CauchyAllocator::source_identifier(&self, u64) -> ccrlnc::Gf256
+pub const fn ccrlnc::CauchyAllocator::source_identifier_count(&self) -> usize
+impl core::clone::Clone for ccrlnc::CauchyAllocator
+pub fn ccrlnc::CauchyAllocator::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::CauchyAllocator
+pub fn ccrlnc::CauchyAllocator::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::CauchyAllocator
+pub fn ccrlnc::CauchyAllocator::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::CauchyAllocator
+pub fn ccrlnc::CauchyAllocator::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::CauchyAllocator
+impl core::marker::Freeze for ccrlnc::CauchyAllocator
+impl core::marker::Send for ccrlnc::CauchyAllocator
+impl core::marker::Sync for ccrlnc::CauchyAllocator
+impl core::marker::Unpin for ccrlnc::CauchyAllocator
+impl core::marker::UnsafeUnpin for ccrlnc::CauchyAllocator
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::CauchyAllocator
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::CauchyAllocator
+pub struct ccrlnc::CodingContext
+impl ccrlnc::CodingContext
+pub const fn ccrlnc::CodingContext::encoding_window(self) -> usize
+pub const fn ccrlnc::CodingContext::source_packets_per_repair(self) -> usize
+impl core::clone::Clone for ccrlnc::CodingContext
+pub fn ccrlnc::CodingContext::clone(&self) -> Self
+impl core::clone::TrivialClone for ccrlnc::CodingContext
+impl core::cmp::Eq for ccrlnc::CodingContext
+pub fn ccrlnc::CodingContext::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::CodingContext
+pub fn ccrlnc::CodingContext::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::CodingContext
+pub fn ccrlnc::CodingContext::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ccrlnc::CodingContext
+pub fn ccrlnc::CodingContext::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ccrlnc::CodingContext
+impl core::marker::StructuralPartialEq for ccrlnc::CodingContext
+impl core::marker::Freeze for ccrlnc::CodingContext
+impl core::marker::Send for ccrlnc::CodingContext
+impl core::marker::Sync for ccrlnc::CodingContext
+impl core::marker::Unpin for ccrlnc::CodingContext
+impl core::marker::UnsafeUnpin for ccrlnc::CodingContext
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::CodingContext
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::CodingContext
+pub struct ccrlnc::Config
+pub ccrlnc::Config::decoding_window: usize
+pub ccrlnc::Config::encoding_window: usize
+pub ccrlnc::Config::max_reordering: usize
+pub ccrlnc::Config::recoding_window: usize
+pub ccrlnc::Config::sequence_bits: u8
+pub ccrlnc::Config::source_packets_per_repair: usize
+pub ccrlnc::Config::symbol_len: usize
+impl ccrlnc::Config
+pub fn ccrlnc::Config::validate(&self) -> core::result::Result<ccrlnc::ValidatedConfig, ccrlnc::ConfigError>
+impl core::clone::Clone for ccrlnc::Config
+pub fn ccrlnc::Config::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::Config
+pub fn ccrlnc::Config::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::Config
+pub fn ccrlnc::Config::eq(&self, &Self) -> bool
+impl core::default::Default for ccrlnc::Config
+pub fn ccrlnc::Config::default() -> Self
+impl core::fmt::Debug for ccrlnc::Config
+pub fn ccrlnc::Config::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::Config
+impl core::marker::Freeze for ccrlnc::Config
+impl core::marker::Send for ccrlnc::Config
+impl core::marker::Sync for ccrlnc::Config
+impl core::marker::Unpin for ccrlnc::Config
+impl core::marker::UnsafeUnpin for ccrlnc::Config
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::Config
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::Config
+pub struct ccrlnc::DecoderStatus
+pub ccrlnc::DecoderStatus::innovation: ccrlnc::Innovation
+pub ccrlnc::DecoderStatus::rank: usize
+impl core::clone::Clone for ccrlnc::DecoderStatus
+pub fn ccrlnc::DecoderStatus::clone(&self) -> Self
+impl core::clone::TrivialClone for ccrlnc::DecoderStatus
+impl core::cmp::Eq for ccrlnc::DecoderStatus
+pub fn ccrlnc::DecoderStatus::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::DecoderStatus
+pub fn ccrlnc::DecoderStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::DecoderStatus
+pub fn ccrlnc::DecoderStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ccrlnc::DecoderStatus
+impl core::marker::StructuralPartialEq for ccrlnc::DecoderStatus
+impl core::marker::Freeze for ccrlnc::DecoderStatus
+impl core::marker::Send for ccrlnc::DecoderStatus
+impl core::marker::Sync for ccrlnc::DecoderStatus
+impl core::marker::Unpin for ccrlnc::DecoderStatus
+impl core::marker::UnsafeUnpin for ccrlnc::DecoderStatus
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::DecoderStatus
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::DecoderStatus
+pub struct ccrlnc::DecoderUpdate
+pub ccrlnc::DecoderUpdate::events: alloc::vec::Vec<ccrlnc::DecoderEvent>
+pub ccrlnc::DecoderUpdate::innovation: ccrlnc::Innovation
+pub ccrlnc::DecoderUpdate::rank: usize
+impl core::clone::Clone for ccrlnc::DecoderUpdate
+pub fn ccrlnc::DecoderUpdate::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::DecoderUpdate
+pub fn ccrlnc::DecoderUpdate::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::DecoderUpdate
+pub fn ccrlnc::DecoderUpdate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::DecoderUpdate
+pub fn ccrlnc::DecoderUpdate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::DecoderUpdate
+impl core::marker::Freeze for ccrlnc::DecoderUpdate
+impl core::marker::Send for ccrlnc::DecoderUpdate
+impl core::marker::Sync for ccrlnc::DecoderUpdate
+impl core::marker::Unpin for ccrlnc::DecoderUpdate
+impl core::marker::UnsafeUnpin for ccrlnc::DecoderUpdate
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::DecoderUpdate
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::DecoderUpdate
+pub struct ccrlnc::DenseDecoder
+impl ccrlnc::DenseDecoder
+pub fn ccrlnc::DenseDecoder::decode(&ccrlnc::ValidatedConfig, u64, usize, &[ccrlnc::PacketEquation]) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<u8>>, ccrlnc::DecodeError>
+impl core::clone::Clone for ccrlnc::DenseDecoder
+pub fn ccrlnc::DenseDecoder::clone(&self) -> Self
+impl core::clone::TrivialClone for ccrlnc::DenseDecoder
+impl core::default::Default for ccrlnc::DenseDecoder
+pub fn ccrlnc::DenseDecoder::default() -> Self
+impl core::fmt::Debug for ccrlnc::DenseDecoder
+pub fn ccrlnc::DenseDecoder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ccrlnc::DenseDecoder
+impl core::marker::Freeze for ccrlnc::DenseDecoder
+impl core::marker::Send for ccrlnc::DenseDecoder
+impl core::marker::Sync for ccrlnc::DenseDecoder
+impl core::marker::Unpin for ccrlnc::DenseDecoder
+impl core::marker::UnsafeUnpin for ccrlnc::DenseDecoder
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::DenseDecoder
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::DenseDecoder
+#[repr(transparent)] pub struct ccrlnc::Gf256(_)
+impl ccrlnc::Gf256
+pub const ccrlnc::Gf256::ONE: Self
+pub const ccrlnc::Gf256::ZERO: Self
+pub const fn ccrlnc::Gf256::add(self, Self) -> Self
+pub const fn ccrlnc::Gf256::div(self, Self) -> Self
+pub const fn ccrlnc::Gf256::from_raw(u8) -> Self
+pub const fn ccrlnc::Gf256::inv(self) -> Self
+pub const fn ccrlnc::Gf256::is_one(self) -> bool
+pub const fn ccrlnc::Gf256::is_zero(self) -> bool
+pub const fn ccrlnc::Gf256::mul(self, Self) -> Self
+pub const fn ccrlnc::Gf256::neg(self) -> Self
+pub const fn ccrlnc::Gf256::sub(self, Self) -> Self
+pub const fn ccrlnc::Gf256::to_raw(self) -> u8
+impl core::clone::Clone for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::clone(&self) -> Self
+impl core::clone::TrivialClone for ccrlnc::Gf256
+impl core::cmp::Eq for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::assert_fields_are_eq(&self)
+impl core::cmp::Ord for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<ccrlnc::Gf256> for u8
+pub fn u8::from(ccrlnc::Gf256) -> Self
+impl core::convert::From<u8> for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::from(u8) -> Self
+impl core::default::Default for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::default() -> Self
+impl core::fmt::Debug for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ccrlnc::Gf256
+impl core::marker::StructuralPartialEq for ccrlnc::Gf256
+impl core::ops::arith::Add for ccrlnc::Gf256
+pub type ccrlnc::Gf256::Output = ccrlnc::Gf256
+pub fn ccrlnc::Gf256::add(self, Self) -> Self
+impl core::ops::arith::AddAssign for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::add_assign(&mut self, Self)
+impl core::ops::arith::Div for ccrlnc::Gf256
+pub type ccrlnc::Gf256::Output = ccrlnc::Gf256
+pub fn ccrlnc::Gf256::div(self, Self) -> Self
+impl core::ops::arith::DivAssign for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::div_assign(&mut self, Self)
+impl core::ops::arith::Mul for ccrlnc::Gf256
+pub type ccrlnc::Gf256::Output = ccrlnc::Gf256
+pub fn ccrlnc::Gf256::mul(self, Self) -> Self
+impl core::ops::arith::MulAssign for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::mul_assign(&mut self, Self)
+impl core::ops::arith::Neg for ccrlnc::Gf256
+pub type ccrlnc::Gf256::Output = ccrlnc::Gf256
+pub fn ccrlnc::Gf256::neg(self) -> Self
+impl core::ops::arith::Sub for ccrlnc::Gf256
+pub type ccrlnc::Gf256::Output = ccrlnc::Gf256
+pub fn ccrlnc::Gf256::sub(self, Self) -> Self
+impl core::ops::arith::SubAssign for ccrlnc::Gf256
+pub fn ccrlnc::Gf256::sub_assign(&mut self, Self)
+impl core::marker::Freeze for ccrlnc::Gf256
+impl core::marker::Send for ccrlnc::Gf256
+impl core::marker::Sync for ccrlnc::Gf256
+impl core::marker::Unpin for ccrlnc::Gf256
+impl core::marker::UnsafeUnpin for ccrlnc::Gf256
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::Gf256
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::Gf256
+pub struct ccrlnc::IncrementalDecoder
+impl ccrlnc::IncrementalDecoder
+pub const fn ccrlnc::IncrementalDecoder::config(&self) -> &ccrlnc::ValidatedConfig
+pub const fn ccrlnc::IncrementalDecoder::latest_endpoint(&self) -> core::option::Option<u64>
+pub fn ccrlnc::IncrementalDecoder::new(ccrlnc::ValidatedConfig) -> Self
+pub const fn ccrlnc::IncrementalDecoder::next_delivery(&self) -> core::option::Option<u64>
+pub fn ccrlnc::IncrementalDecoder::push_equation(&mut self, &ccrlnc::PacketEquation) -> core::result::Result<ccrlnc::DecoderUpdate, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_equation_raw_with(&mut self, u64, &[ccrlnc::Gf256], &[u8], impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_equation_with(&mut self, &ccrlnc::PacketEquation, impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_equation_with_events(&mut self, &ccrlnc::PacketEquation, &mut alloc::vec::Vec<ccrlnc::DecoderEvent>) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_recoded(&mut self, &ccrlnc::RecodedPacket) -> core::result::Result<ccrlnc::DecoderUpdate, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_recoded_with(&mut self, &ccrlnc::RecodedPacket, impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_recoded_with_events(&mut self, &ccrlnc::RecodedPacket, &mut alloc::vec::Vec<ccrlnc::DecoderEvent>) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_repair(&mut self, &ccrlnc::SourceRepairPacket) -> core::result::Result<ccrlnc::DecoderUpdate, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_repair_raw_with(&mut self, u64, &[u8], impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_repair_with(&mut self, &ccrlnc::SourceRepairPacket, impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_repair_with_events(&mut self, &ccrlnc::SourceRepairPacket, &mut alloc::vec::Vec<ccrlnc::DecoderEvent>) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_source_packet(&mut self, &ccrlnc::SourcePacket) -> core::result::Result<ccrlnc::DecoderUpdate, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_source_packet_with(&mut self, &ccrlnc::SourcePacket, impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_source_packet_with_events(&mut self, &ccrlnc::SourcePacket, &mut alloc::vec::Vec<ccrlnc::DecoderEvent>) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_systematic(&mut self, &ccrlnc::SystematicPacket) -> core::result::Result<ccrlnc::DecoderUpdate, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_systematic_raw_with(&mut self, u64, &[u8], impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_systematic_with(&mut self, &ccrlnc::SystematicPacket, impl core::ops::function::FnMut(ccrlnc::DecoderEventRef<'_>)) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub fn ccrlnc::IncrementalDecoder::push_systematic_with_events(&mut self, &ccrlnc::SystematicPacket, &mut alloc::vec::Vec<ccrlnc::DecoderEvent>) -> core::result::Result<ccrlnc::DecoderStatus, ccrlnc::DecoderError>
+pub const fn ccrlnc::IncrementalDecoder::rank(&self) -> usize
+pub const fn ccrlnc::IncrementalDecoder::window_start(&self) -> u64
+impl core::fmt::Debug for ccrlnc::IncrementalDecoder
+pub fn ccrlnc::IncrementalDecoder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ccrlnc::IncrementalDecoder
+impl core::marker::Send for ccrlnc::IncrementalDecoder
+impl core::marker::Sync for ccrlnc::IncrementalDecoder
+impl core::marker::Unpin for ccrlnc::IncrementalDecoder
+impl core::marker::UnsafeUnpin for ccrlnc::IncrementalDecoder
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::IncrementalDecoder
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::IncrementalDecoder
+pub struct ccrlnc::PacketEquation
+impl ccrlnc::PacketEquation
+pub fn ccrlnc::PacketEquation::coefficients(&self) -> &[ccrlnc::Gf256]
+pub const fn ccrlnc::PacketEquation::context(&self) -> ccrlnc::CodingContext
+pub const fn ccrlnc::PacketEquation::first_source(&self) -> u64
+pub fn ccrlnc::PacketEquation::into_parts(self) -> (u64, alloc::vec::Vec<ccrlnc::Gf256>, alloc::vec::Vec<u8>)
+pub fn ccrlnc::PacketEquation::last_source(&self) -> u64
+pub fn ccrlnc::PacketEquation::new(&ccrlnc::ValidatedConfig, u64, alloc::vec::Vec<ccrlnc::Gf256>, alloc::vec::Vec<u8>) -> core::result::Result<Self, ccrlnc::PacketError>
+pub fn ccrlnc::PacketEquation::payload(&self) -> &[u8]
+pub fn ccrlnc::PacketEquation::systematic(&ccrlnc::ValidatedConfig, u64, alloc::vec::Vec<u8>) -> core::result::Result<Self, ccrlnc::PacketError>
+impl core::clone::Clone for ccrlnc::PacketEquation
+pub fn ccrlnc::PacketEquation::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::PacketEquation
+pub fn ccrlnc::PacketEquation::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::PacketEquation
+pub fn ccrlnc::PacketEquation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::PacketEquation
+pub fn ccrlnc::PacketEquation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::PacketEquation
+impl core::marker::Freeze for ccrlnc::PacketEquation
+impl core::marker::Send for ccrlnc::PacketEquation
+impl core::marker::Sync for ccrlnc::PacketEquation
+impl core::marker::Unpin for ccrlnc::PacketEquation
+impl core::marker::UnsafeUnpin for ccrlnc::PacketEquation
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::PacketEquation
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::PacketEquation
+pub struct ccrlnc::RecodedPacket
+impl ccrlnc::RecodedPacket
+pub const fn ccrlnc::RecodedPacket::equation(&self) -> &ccrlnc::PacketEquation
+pub fn ccrlnc::RecodedPacket::into_equation(self) -> ccrlnc::PacketEquation
+pub fn ccrlnc::RecodedPacket::new(&ccrlnc::ValidatedConfig, u64, alloc::vec::Vec<ccrlnc::Gf256>, alloc::vec::Vec<u8>) -> core::result::Result<Self, ccrlnc::PacketError>
+impl core::clone::Clone for ccrlnc::RecodedPacket
+pub fn ccrlnc::RecodedPacket::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::RecodedPacket
+pub fn ccrlnc::RecodedPacket::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::RecodedPacket
+pub fn ccrlnc::RecodedPacket::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::RecodedPacket
+pub fn ccrlnc::RecodedPacket::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::RecodedPacket
+impl core::marker::Freeze for ccrlnc::RecodedPacket
+impl core::marker::Send for ccrlnc::RecodedPacket
+impl core::marker::Sync for ccrlnc::RecodedPacket
+impl core::marker::Unpin for ccrlnc::RecodedPacket
+impl core::marker::UnsafeUnpin for ccrlnc::RecodedPacket
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::RecodedPacket
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::RecodedPacket
+pub struct ccrlnc::Recoder
+impl ccrlnc::Recoder
+pub const fn ccrlnc::Recoder::config(&self) -> &ccrlnc::ValidatedConfig
+pub const fn ccrlnc::Recoder::is_empty(&self) -> bool
+pub const fn ccrlnc::Recoder::latest_endpoint(&self) -> core::option::Option<u64>
+pub fn ccrlnc::Recoder::new(ccrlnc::ValidatedConfig) -> Self
+pub fn ccrlnc::Recoder::pivots(&self) -> impl core::iter::traits::iterator::Iterator<Item = u64> + '_
+pub fn ccrlnc::Recoder::push_equation(&mut self, &ccrlnc::PacketEquation) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::push_equation_raw(&mut self, u64, &[ccrlnc::Gf256], &[u8]) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::push_recoded(&mut self, &ccrlnc::RecodedPacket) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::push_repair(&mut self, &ccrlnc::SourceRepairPacket) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::push_repair_raw(&mut self, u64, &[u8]) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::push_source_packet(&mut self, &ccrlnc::SourcePacket) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::push_systematic(&mut self, &ccrlnc::SystematicPacket) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::push_systematic_raw(&mut self, u64, &[u8]) -> core::result::Result<ccrlnc::RecoderUpdate, ccrlnc::RecodeError>
+pub const fn ccrlnc::Recoder::rank(&self) -> usize
+pub fn ccrlnc::Recoder::recode(&self, &[ccrlnc::Gf256]) -> core::result::Result<ccrlnc::RecodedPacket, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::recode_into(&self, &[ccrlnc::Gf256], &mut alloc::vec::Vec<ccrlnc::Gf256>, &mut [u8]) -> core::result::Result<u64, ccrlnc::RecodeError>
+pub fn ccrlnc::Recoder::window_end(&self) -> u64
+pub const fn ccrlnc::Recoder::window_start(&self) -> u64
+impl core::fmt::Debug for ccrlnc::Recoder
+pub fn ccrlnc::Recoder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ccrlnc::Recoder
+impl core::marker::Send for ccrlnc::Recoder
+impl core::marker::Sync for ccrlnc::Recoder
+impl core::marker::Unpin for ccrlnc::Recoder
+impl core::marker::UnsafeUnpin for ccrlnc::Recoder
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::Recoder
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::Recoder
+pub struct ccrlnc::RecoderUpdate
+pub ccrlnc::RecoderUpdate::evicted: usize
+pub ccrlnc::RecoderUpdate::innovation: ccrlnc::Innovation
+pub ccrlnc::RecoderUpdate::rank: usize
+impl core::clone::Clone for ccrlnc::RecoderUpdate
+pub fn ccrlnc::RecoderUpdate::clone(&self) -> Self
+impl core::clone::TrivialClone for ccrlnc::RecoderUpdate
+impl core::cmp::Eq for ccrlnc::RecoderUpdate
+pub fn ccrlnc::RecoderUpdate::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::RecoderUpdate
+pub fn ccrlnc::RecoderUpdate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::RecoderUpdate
+pub fn ccrlnc::RecoderUpdate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ccrlnc::RecoderUpdate
+impl core::marker::StructuralPartialEq for ccrlnc::RecoderUpdate
+impl core::marker::Freeze for ccrlnc::RecoderUpdate
+impl core::marker::Send for ccrlnc::RecoderUpdate
+impl core::marker::Sync for ccrlnc::RecoderUpdate
+impl core::marker::Unpin for ccrlnc::RecoderUpdate
+impl core::marker::UnsafeUnpin for ccrlnc::RecoderUpdate
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::RecoderUpdate
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::RecoderUpdate
+pub struct ccrlnc::SequenceUnwrapper
+impl ccrlnc::SequenceUnwrapper
+pub const fn ccrlnc::SequenceUnwrapper::latest(&self) -> core::option::Option<u64>
+pub fn ccrlnc::SequenceUnwrapper::new(&ccrlnc::ValidatedConfig) -> Self
+pub fn ccrlnc::SequenceUnwrapper::unwrap(&mut self, u64) -> core::result::Result<u64, ccrlnc::SequenceError>
+impl core::clone::Clone for ccrlnc::SequenceUnwrapper
+pub fn ccrlnc::SequenceUnwrapper::clone(&self) -> Self
+impl core::fmt::Debug for ccrlnc::SequenceUnwrapper
+pub fn ccrlnc::SequenceUnwrapper::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ccrlnc::SequenceUnwrapper
+impl core::marker::Send for ccrlnc::SequenceUnwrapper
+impl core::marker::Sync for ccrlnc::SequenceUnwrapper
+impl core::marker::Unpin for ccrlnc::SequenceUnwrapper
+impl core::marker::UnsafeUnpin for ccrlnc::SequenceUnwrapper
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::SequenceUnwrapper
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::SequenceUnwrapper
+pub struct ccrlnc::SourceEncoder
+impl ccrlnc::SourceEncoder
+pub const fn ccrlnc::SourceEncoder::config(&self) -> &ccrlnc::ValidatedConfig
+pub fn ccrlnc::SourceEncoder::generate_repair(&mut self) -> core::result::Result<ccrlnc::SourceRepairPacket, ccrlnc::EncodeError>
+pub fn ccrlnc::SourceEncoder::generate_repair_into(&mut self, &mut [u8]) -> core::result::Result<u64, ccrlnc::EncodeError>
+pub fn ccrlnc::SourceEncoder::new(ccrlnc::ValidatedConfig) -> Self
+pub const fn ccrlnc::SourceEncoder::next_source_sequence(&self) -> u64
+pub fn ccrlnc::SourceEncoder::push_source(&mut self, &[u8]) -> core::result::Result<ccrlnc::SystematicPacket, ccrlnc::EncodeError>
+pub fn ccrlnc::SourceEncoder::push_source_raw(&mut self, &[u8]) -> core::result::Result<u64, ccrlnc::EncodeError>
+pub fn ccrlnc::SourceEncoder::repair_due(&self) -> bool
+pub const fn ccrlnc::SourceEncoder::retained_sources(&self) -> usize
+impl core::fmt::Debug for ccrlnc::SourceEncoder
+pub fn ccrlnc::SourceEncoder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for ccrlnc::SourceEncoder
+impl core::marker::Send for ccrlnc::SourceEncoder
+impl core::marker::Sync for ccrlnc::SourceEncoder
+impl core::marker::Unpin for ccrlnc::SourceEncoder
+impl core::marker::UnsafeUnpin for ccrlnc::SourceEncoder
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::SourceEncoder
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::SourceEncoder
+pub struct ccrlnc::SourceRepairPacket
+impl ccrlnc::SourceRepairPacket
+pub fn ccrlnc::SourceRepairPacket::coefficients(&self, &ccrlnc::ValidatedConfig, &ccrlnc::CauchyAllocator) -> core::result::Result<alloc::vec::Vec<ccrlnc::Gf256>, ccrlnc::PacketError>
+pub const fn ccrlnc::SourceRepairPacket::context(&self) -> ccrlnc::CodingContext
+pub const fn ccrlnc::SourceRepairPacket::endpoint(&self) -> u64
+pub fn ccrlnc::SourceRepairPacket::equation(&self, &ccrlnc::ValidatedConfig, &ccrlnc::CauchyAllocator) -> core::result::Result<ccrlnc::PacketEquation, ccrlnc::PacketError>
+pub fn ccrlnc::SourceRepairPacket::first_source(&self) -> u64
+pub fn ccrlnc::SourceRepairPacket::new(&ccrlnc::ValidatedConfig, u64, alloc::vec::Vec<u8>) -> core::result::Result<Self, ccrlnc::PacketError>
+pub fn ccrlnc::SourceRepairPacket::payload(&self) -> &[u8]
+pub fn ccrlnc::SourceRepairPacket::repair_serial(&self) -> core::result::Result<u64, ccrlnc::PacketError>
+pub fn ccrlnc::SourceRepairPacket::span(&self) -> usize
+impl core::clone::Clone for ccrlnc::SourceRepairPacket
+pub fn ccrlnc::SourceRepairPacket::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::SourceRepairPacket
+pub fn ccrlnc::SourceRepairPacket::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::SourceRepairPacket
+pub fn ccrlnc::SourceRepairPacket::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::SourceRepairPacket
+pub fn ccrlnc::SourceRepairPacket::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::SourceRepairPacket
+impl core::marker::Freeze for ccrlnc::SourceRepairPacket
+impl core::marker::Send for ccrlnc::SourceRepairPacket
+impl core::marker::Sync for ccrlnc::SourceRepairPacket
+impl core::marker::Unpin for ccrlnc::SourceRepairPacket
+impl core::marker::UnsafeUnpin for ccrlnc::SourceRepairPacket
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::SourceRepairPacket
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::SourceRepairPacket
+pub struct ccrlnc::SystematicPacket
+impl ccrlnc::SystematicPacket
+pub const fn ccrlnc::SystematicPacket::context(&self) -> ccrlnc::CodingContext
+pub fn ccrlnc::SystematicPacket::equation(&self, &ccrlnc::ValidatedConfig) -> core::result::Result<ccrlnc::PacketEquation, ccrlnc::PacketError>
+pub fn ccrlnc::SystematicPacket::new(&ccrlnc::ValidatedConfig, u64, alloc::vec::Vec<u8>) -> core::result::Result<Self, ccrlnc::PacketError>
+pub fn ccrlnc::SystematicPacket::payload(&self) -> &[u8]
+pub const fn ccrlnc::SystematicPacket::source_sequence(&self) -> u64
+impl core::clone::Clone for ccrlnc::SystematicPacket
+pub fn ccrlnc::SystematicPacket::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::SystematicPacket
+pub fn ccrlnc::SystematicPacket::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::SystematicPacket
+pub fn ccrlnc::SystematicPacket::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::SystematicPacket
+pub fn ccrlnc::SystematicPacket::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::SystematicPacket
+impl core::marker::Freeze for ccrlnc::SystematicPacket
+impl core::marker::Send for ccrlnc::SystematicPacket
+impl core::marker::Sync for ccrlnc::SystematicPacket
+impl core::marker::Unpin for ccrlnc::SystematicPacket
+impl core::marker::UnsafeUnpin for ccrlnc::SystematicPacket
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::SystematicPacket
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::SystematicPacket
+pub struct ccrlnc::ValidatedConfig
+impl ccrlnc::ValidatedConfig
+pub const fn ccrlnc::ValidatedConfig::context(&self) -> ccrlnc::CodingContext
+pub const fn ccrlnc::ValidatedConfig::decoding_window(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::encoding_window(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::live_repair_identifiers(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::max_reordering(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::recoding_window(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::repair_identifier_count(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::sequence_bits(&self) -> u8
+pub const fn ccrlnc::ValidatedConfig::sequence_space(&self) -> u128
+pub const fn ccrlnc::ValidatedConfig::source_identifier_count(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::source_packets_per_repair(&self) -> usize
+pub const fn ccrlnc::ValidatedConfig::symbol_len(&self) -> usize
+impl core::clone::Clone for ccrlnc::ValidatedConfig
+pub fn ccrlnc::ValidatedConfig::clone(&self) -> Self
+impl core::cmp::Eq for ccrlnc::ValidatedConfig
+pub fn ccrlnc::ValidatedConfig::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for ccrlnc::ValidatedConfig
+pub fn ccrlnc::ValidatedConfig::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ccrlnc::ValidatedConfig
+pub fn ccrlnc::ValidatedConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ccrlnc::ValidatedConfig
+impl core::marker::Freeze for ccrlnc::ValidatedConfig
+impl core::marker::Send for ccrlnc::ValidatedConfig
+impl core::marker::Sync for ccrlnc::ValidatedConfig
+impl core::marker::Unpin for ccrlnc::ValidatedConfig
+impl core::marker::UnsafeUnpin for ccrlnc::ValidatedConfig
+impl core::panic::unwind_safe::RefUnwindSafe for ccrlnc::ValidatedConfig
+impl core::panic::unwind_safe::UnwindSafe for ccrlnc::ValidatedConfig
+pub const ccrlnc::FIELD_SIZE: usize
+pub const ccrlnc::MAX_DECODING_WINDOW: usize
+# external re-exports

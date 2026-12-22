@@ -58,19 +58,15 @@ fn encoded_block() -> (
 }
 
 fn subsets_of_size(item_count: usize, subset_size: usize) -> Vec<Vec<usize>> {
+    use wchannel::pattern::{first_combination, next_combination};
+
     let mut subsets = Vec::new();
-    let mut indices: Vec<_> = (0..subset_size).collect();
+    let mut indices = vec![0usize; subset_size];
+    first_combination(&mut indices, item_count);
     loop {
         subsets.push(indices.clone());
-        let Some(position) = (0..subset_size)
-            .rev()
-            .find(|&position| indices[position] < item_count - subset_size + position)
-        else {
+        if !next_combination(&mut indices, item_count) {
             return subsets;
-        };
-        indices[position] += 1;
-        for following in position + 1..subset_size {
-            indices[following] = indices[following - 1] + 1;
         }
     }
 }
@@ -391,4 +387,60 @@ fn decoder_can_finish_at_the_final_u64_coordinate() {
         ]
     );
     assert_eq!(decoder.next_delivery(), None);
+}
+
+#[test]
+fn wchannel_delivery_queue_prescribed_loss_and_reordering_recovers_block() {
+    use wchannel::packet::{CopyPlan, DeliveryParams, DeliveryQueue, LossModel};
+    use wchannel::rng::Seed;
+
+    let (config, systematic, _, equations) = encoded_block();
+    let expected: Vec<_> = systematic
+        .iter()
+        .map(|packet| packet.payload().to_vec())
+        .collect();
+
+    let mut queue: DeliveryQueue<usize> = DeliveryQueue::new(
+        Seed::new(0xCC21_9C01).stream(0),
+        DeliveryParams {
+            loss: LossModel::None,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+
+    // Prescribe 2 dropped systematic packets (indices 1, 3) plus bounded reordering on survivors.
+    let delays = [3.0, -1.0, 1.0, -1.0, 2.0, 0.5];
+    for (idx, &d) in delays.iter().enumerate() {
+        let send_time = idx as f64;
+        if d < 0.0 {
+            queue
+                .submit_plan(idx, send_time, &[CopyPlan::dropped(0)])
+                .unwrap();
+        } else {
+            let plan = CopyPlan::delivered(0, send_time, d).unwrap();
+            queue.submit_plan(idx, send_time, &[plan]).unwrap();
+        }
+    }
+
+    let mut decoder = IncrementalDecoder::new(config);
+    let mut recovered = Vec::new();
+    queue
+        .drain_all(|arr| {
+            let update = decoder.push_equation(&equations[*arr.payload]).unwrap();
+            for ev in update.events {
+                if let DecoderEvent::Decoded {
+                    source_sequence,
+                    payload,
+                } = ev
+                {
+                    recovered.push((source_sequence, payload));
+                }
+            }
+        })
+        .unwrap();
+
+    recovered.sort_by_key(|(seq, _)| *seq);
+    let payloads: Vec<_> = recovered.into_iter().map(|(_, p)| p).collect();
+    assert_eq!(payloads, expected);
 }
